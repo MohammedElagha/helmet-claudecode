@@ -1,0 +1,10 @@
+{
+  "name": "helmet",
+  "version": "1.0.0",
+  "description": "Helmet for Claude Code - risk-based multi-agent engineering workflow, quality gates, safe hooks, context monitor and measured performance testing. Stack-neutral with optional profiles.",
+  "author": { "name": "MohammedElagha" },
+  "homepage": "https://github.com/MohammedElagha/helmet-claudecode",
+  "repository": "https://github.com/MohammedElagha/helmet-claudecode",
+  "license": "MIT",
+  "keywords": ["workflow", "code-review", "security-review", "testing", "performance", "context", "orchestration"]
+}

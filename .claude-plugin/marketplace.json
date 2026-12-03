@@ -1,0 +1,17 @@
+{
+  "name": "helmet-claudecode",
+  "owner": {
+    "name": "MohammedElagha"
+  },
+  "plugins": [
+    {
+      "name": "helmet",
+      "source": "./",
+      "description": "Risk-based multi-agent engineering workflow with quality gates, safe hooks, context monitor and measured performance testing.",
+      "version": "1.0.0"
+    }
+  ],
+  "metadata": {
+    "description": "Helmet for Claude Code: a portable engineering toolkit (agents, skills, hooks, installer)."
+  }
+}
