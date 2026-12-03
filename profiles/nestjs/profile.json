@@ -1,0 +1,32 @@
+{
+  "name": "nestjs",
+  "kind": "framework",
+  "title": "NestJS",
+  "detect": {
+    "text": [
+      {
+        "file": "package.json",
+        "pattern": "\"@nestjs/core\""
+      }
+    ]
+  },
+  "suggested": {
+    "commands": {
+      "test": "npm test",
+      "lint": "npm run lint",
+      "build": "npm run build"
+    },
+    "guard": {
+      "testCommands": [
+        "npm test",
+        "npm run test:e2e",
+        "npx jest"
+      ]
+    },
+    "riskHighPatterns": [
+      "**/*.guard.ts",
+      "**/*.module.ts",
+      "**/migrations/**"
+    ]
+  }
+}

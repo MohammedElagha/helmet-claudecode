@@ -1,0 +1,26 @@
+{
+  "name": "microservices",
+  "kind": "architecture",
+  "title": "Microservices / multi-service repositories",
+  "detect": {
+    "files": [
+      "docker-compose.yml",
+      "docker-compose.yaml",
+      "compose.yaml",
+      "skaffold.yaml",
+      "helm/**",
+      "k8s/**",
+      "kubernetes/**"
+    ]
+  },
+  "suggested": {
+    "commands": {},
+    "guard": {},
+    "riskHighPatterns": [
+      "**/proto/**",
+      "**/*.proto",
+      "**/openapi*",
+      "**/contracts/**"
+    ]
+  }
+}

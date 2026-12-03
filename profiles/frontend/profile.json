@@ -1,0 +1,30 @@
+{
+  "name": "frontend",
+  "kind": "framework",
+  "title": "Frontend (React, Vue, Svelte, Angular, Next, Vite ...)",
+  "detect": {
+    "text": [
+      {
+        "file": "package.json",
+        "pattern": "\"(react|vue|svelte|@angular/core|next|nuxt|solid-js|astro|vite)\""
+      }
+    ]
+  },
+  "suggested": {
+    "commands": {
+      "build": "npm run build",
+      "test": "npm test"
+    },
+    "guard": {
+      "testCommands": [
+        "npm test",
+        "npx vitest run",
+        "npx jest"
+      ]
+    },
+    "riskHighPatterns": [
+      "**/auth/**",
+      "**/payment*/**"
+    ]
+  }
+}

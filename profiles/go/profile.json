@@ -1,0 +1,32 @@
+{
+  "name": "go",
+  "kind": "language",
+  "title": "Go",
+  "detect": {
+    "files": [
+      "go.mod"
+    ]
+  },
+  "suggested": {
+    "commands": {
+      "test": "go test ./...",
+      "lint": "go vet ./...",
+      "build": "go build ./..."
+    },
+    "guard": {
+      "testCommands": [
+        "go test",
+        "go vet"
+      ],
+      "readonlyCommands": [
+        "go list",
+        "go vet"
+      ]
+    },
+    "riskHighPatterns": [
+      "**/auth/**",
+      "**/migrations/**",
+      "**/middleware/**"
+    ]
+  }
+}

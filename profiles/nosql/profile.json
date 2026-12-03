@@ -1,0 +1,30 @@
+{
+  "name": "nosql",
+  "kind": "database",
+  "title": "NoSQL stores (MongoDB, Redis, DynamoDB, Elasticsearch)",
+  "detect": {
+    "text": [
+      {
+        "file": "package.json",
+        "pattern": "\"(mongodb|mongoose|redis|ioredis|@aws-sdk/client-dynamodb|@elastic/elasticsearch)\""
+      },
+      {
+        "file": "requirements.txt",
+        "pattern": "(?i)pymongo|redis|boto3|elasticsearch"
+      },
+      {
+        "file": "composer.json",
+        "pattern": "mongodb|predis|phpredis"
+      },
+      {
+        "file": "go.mod",
+        "pattern": "mongo-driver|go-redis"
+      }
+    ]
+  },
+  "suggested": {
+    "commands": {},
+    "guard": {},
+    "riskHighPatterns": []
+  }
+}

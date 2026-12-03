@@ -1,0 +1,39 @@
+{
+  "name": "sql",
+  "kind": "database",
+  "title": "Relational databases (MySQL, PostgreSQL, SQLite, SQL Server)",
+  "detect": {
+    "files": [
+      "**/migrations/*",
+      "**/*.sql",
+      "prisma/schema.prisma",
+      "alembic.ini"
+    ],
+    "text": [
+      {
+        "file": "package.json",
+        "pattern": "\"(pg|mysql2?|sqlite3|better-sqlite3|mssql|prisma|typeorm|sequelize|knex)\""
+      },
+      {
+        "file": "composer.json",
+        "pattern": "doctrine|illuminate/database|laravel/framework"
+      },
+      {
+        "file": "requirements.txt",
+        "pattern": "(?i)psycopg|mysqlclient|pymysql|sqlalchemy"
+      },
+      {
+        "file": "go.mod",
+        "pattern": "lib/pq|pgx|go-sql-driver"
+      }
+    ]
+  },
+  "suggested": {
+    "commands": {},
+    "guard": {},
+    "riskHighPatterns": [
+      "**/migrations/**",
+      "**/*.sql"
+    ]
+  }
+}

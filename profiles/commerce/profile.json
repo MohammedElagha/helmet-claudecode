@@ -1,0 +1,32 @@
+{
+  "name": "commerce",
+  "kind": "domain",
+  "title": "Commerce / inventory / payments domain rules",
+  "detect": {
+    "text": [
+      {
+        "file": "package.json",
+        "pattern": "\"(stripe|@stripe/stripe-js|braintree|paypal|@paypal/.*|medusa.*|@shopify/.*)\""
+      },
+      {
+        "file": "composer.json",
+        "pattern": "stripe|braintree|paypal|bagisto|lunar"
+      },
+      {
+        "file": "requirements.txt",
+        "pattern": "(?i)stripe|braintree|paypal|saleor|oscar"
+      }
+    ]
+  },
+  "suggested": {
+    "commands": {},
+    "guard": {},
+    "riskHighPatterns": [
+      "**/payment*/**",
+      "**/checkout/**",
+      "**/order*/**",
+      "**/stock*/**",
+      "**/inventory*/**"
+    ]
+  }
+}

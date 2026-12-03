@@ -1,0 +1,30 @@
+{
+  "name": "java",
+  "kind": "language",
+  "title": "Java / JVM (Maven, Gradle)",
+  "detect": {
+    "files": [
+      "pom.xml",
+      "build.gradle",
+      "build.gradle.kts"
+    ]
+  },
+  "suggested": {
+    "commands": {
+      "test": "mvn -q test",
+      "build": "mvn -q package"
+    },
+    "guard": {
+      "testCommands": [
+        "mvn test",
+        "mvn -q test",
+        "./gradlew test"
+      ]
+    },
+    "riskHighPatterns": [
+      "**/security/**",
+      "**/migration/**",
+      "**/db/migration/**"
+    ]
+  }
+}

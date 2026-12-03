@@ -1,0 +1,31 @@
+{
+  "name": "dotnet",
+  "kind": "language",
+  "title": ".NET / C#",
+  "detect": {
+    "files": [
+      "*.sln",
+      "*.csproj",
+      "global.json"
+    ]
+  },
+  "suggested": {
+    "commands": {
+      "test": "dotnet test",
+      "build": "dotnet build"
+    },
+    "guard": {
+      "testCommands": [
+        "dotnet test"
+      ],
+      "readonlyCommands": [
+        "dotnet --info"
+      ]
+    },
+    "riskHighPatterns": [
+      "**/Auth*/**",
+      "**/Migrations/**",
+      "**/Middleware/**"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "node-ts",
+  "kind": "language",
+  "title": "JavaScript / TypeScript / Node.js",
+  "detect": {
+    "files": [
+      "package.json",
+      "tsconfig.json"
+    ]
+  },
+  "suggested": {
+    "commands": {
+      "test": "npm test",
+      "lint": "npm run lint",
+      "build": "npm run build"
+    },
+    "guard": {
+      "testCommands": [
+        "npm test",
+        "npm run test",
+        "npx vitest run",
+        "npx jest"
+      ],
+      "readonlyCommands": [
+        "npm ls",
+        "npx tsc --noEmit"
+      ]
+    },
+    "riskHighPatterns": [
+      "**/auth/**",
+      "**/middleware/**",
+      "**/migrations/**"
+    ]
+  }
+}

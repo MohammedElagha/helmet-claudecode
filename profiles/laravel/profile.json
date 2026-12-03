@@ -1,0 +1,46 @@
+{
+  "name": "laravel",
+  "kind": "framework",
+  "title": "PHP / Laravel",
+  "detect": {
+    "text": [
+      {
+        "file": "composer.json",
+        "pattern": "\"laravel/framework\""
+      }
+    ],
+    "files": [
+      "artisan"
+    ]
+  },
+  "suggested": {
+    "commands": {
+      "test": "php artisan test",
+      "lint": "vendor/bin/pint --test",
+      "routes": "php artisan route:list"
+    },
+    "guard": {
+      "readonlyCommands": [
+        "php artisan route:list",
+        "php artisan about"
+      ],
+      "testCommands": [
+        "php artisan test",
+        "vendor/bin/phpunit",
+        "vendor/bin/pest",
+        "vendor/bin/pint --test"
+      ],
+      "perfCommands": []
+    },
+    "riskHighPatterns": [
+      "app/Policies/**",
+      "routes/**",
+      "database/migrations/**",
+      "app/Http/Middleware/**"
+    ]
+  },
+  "perf": {
+    "adapter": "perf/",
+    "notes": "db-stats.php and profile-request.php run only against an isolated database (PERF_ISOLATED=1)."
+  }
+}
