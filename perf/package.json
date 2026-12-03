@@ -1,0 +1,7 @@
+{
+  "name": "helmet-perf-tools",
+  "private": true,
+  "type": "module",
+  "description": "Optional browser benchmark dependencies. Install only with user approval: npm i && npx playwright install chromium",
+  "devDependencies": { "playwright": "^1.50.0" }
+}

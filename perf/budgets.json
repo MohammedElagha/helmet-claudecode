@@ -1,0 +1,24 @@
+{
+  "_comment": "Define BEFORE running tests; override with project SLOs. budget = full marks, fail = zero, linear between. lower_is_better unless higher_is_better.",
+  "weights": { "browser": 20, "backend": 25, "database": 25, "load": 30 },
+  "metrics": {
+    "browser.ttfbMs": { "budget": 200, "fail": 800 },
+    "browser.fcpMs": { "budget": 1800, "fail": 3000 },
+    "browser.lcpMs": { "budget": 2500, "fail": 4000 },
+    "browser.cls": { "budget": 0.1, "fail": 0.25 },
+    "browser.longTasksMs": { "budget": 200, "fail": 600 },
+    "browser.transferKb": { "budget": 500, "fail": 2000 },
+    "browser.requests": { "budget": 30, "fail": 80 },
+    "backend.requestMs": { "budget": 200, "fail": 1000 },
+    "backend.peakMemMb": { "budget": 128, "fail": 512 },
+    "backend.cpuPeakPct": { "budget": 70, "fail": 95 },
+    "database.queries": { "budget": 15, "fail": 50 },
+    "database.totalMs": { "budget": 50, "fail": 300 },
+    "database.duplicates": { "budget": 0, "fail": 10 },
+    "database.nPlusOne": { "budget": 0, "fail": 1 },
+    "load.p95Ms": { "budget": 500, "fail": 2000 },
+    "load.errorRate": { "budget": 0.001, "fail": 0.01 },
+    "load.maxSustainableRps": { "budget": 1000, "fail": 100, "higher_is_better": true }
+  },
+  "critical": ["load.errorRate", "database.nPlusOne", "browser.lcpMs", "load.p95Ms"]
+}

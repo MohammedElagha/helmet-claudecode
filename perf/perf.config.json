@@ -1,0 +1,13 @@
+{
+  "baseUrl": "http://127.0.0.1:8080",
+  "authorizedRemote": false,
+  "pages": ["/"],
+  "loadEndpoints": ["/"],
+  "stages": [10, 100, 250, 500, 1000],
+  "warmupSec": 15,
+  "measureSec": 45,
+  "abort": { "errorRate": 0.05, "p95Ms": 5000 },
+  "workload": { "requestsPerIteration": 3 },
+  "auth": { "type": "none" },
+  "processes": ["php", "php-fpm", "node", "python", "gunicorn", "uvicorn", "java", "dotnet", "go", "nginx", "mysqld", "mariadbd", "postgres", "mongod", "redis-server", "chrome", "chromium", "k6"]
+}
