@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.DS_Store
+.claude/helmet/state/
+.claude/helmet/perf-out/
+.claude/helmet/backups/
+*.log
+.env
+.env.*
+!.env.example

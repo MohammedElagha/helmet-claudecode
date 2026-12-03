@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Helmet for Claude Code">
+  <title>Helmet for Claude Code</title>
+  <path d="M16 76C16 40 38 20 64 20s48 20 48 56v12H16z" fill="#1f2937"/>
+  <path d="M16 76h96v12H16z" fill="#d97757"/>
+  <path d="M64 20c10 0 18 14 18 36v20H46V56c0-22 8-36 18-36z" fill="#374151"/>
+  <path d="M30 88h68l-6 16H36z" fill="#111827"/>
+</svg>

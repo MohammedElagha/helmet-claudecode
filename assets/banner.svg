@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220" role="img" aria-label="Helmet for Claude Code - Ship faster. Stay secure. Engineer better.">
+  <title>Helmet for Claude Code</title>
+  <rect width="900" height="220" rx="16" fill="#111827"/>
+  <g transform="translate(40 46) scale(1.1)">
+    <path d="M16 76C16 40 38 20 64 20s48 20 48 56v12H16z" fill="#374151"/>
+    <path d="M16 76h96v12H16z" fill="#d97757"/>
+    <path d="M30 88h68l-6 16H36z" fill="#1f2937"/>
+  </g>
+  <text x="200" y="104" font-family="Helvetica, Arial, sans-serif" font-size="52" font-weight="700" fill="#f9fafb">Helmet for Claude Code</text>
+  <text x="200" y="148" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#d97757">Ship faster. Stay secure. Engineer better.</text>
+</svg>
