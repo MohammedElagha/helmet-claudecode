@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "profiles": ["python", "frontend", "sql"],
+  "commands": { "test": "pytest", "lint": null, "build": null, "format": null, "dev": null },
+  "risk": { "highPatterns": ["services/*/auth/**", "**/migrations/**"] },
+  "guard": { "testCommands": ["pytest"], "scopes": { "tests": ["services/*/tests/**", "web/**/*.test.*"] } },
+  "perf": { "enabled": false }
+}

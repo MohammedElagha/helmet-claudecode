@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "profiles": ["laravel", "sql"],
+  "commands": { "test": "php artisan test", "lint": "vendor/bin/pint --test", "build": null, "format": null, "dev": null },
+  "docs": { "dir": "docs", "features": "docs/FEATURES.md", "architecture": "docs/ARCHITECTURE.md" },
+  "risk": { "highPatterns": ["app/Policies/**", "routes/**", "database/migrations/**"] },
+  "guard": { "readonlyCommands": ["php artisan route:list"], "testCommands": ["php artisan test"], "perfCommands": [] },
+  "context": { "enabled": true },
+  "perf": { "enabled": false }
+}

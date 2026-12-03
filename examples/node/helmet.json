@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "profiles": ["node-ts"],
+  "commands": { "test": "npm test", "lint": "npm run lint", "build": "npm run build", "format": null, "dev": null },
+  "risk": { "highPatterns": ["src/auth/**", "src/middleware/**", "migrations/**"] },
+  "guard": { "testCommands": ["npm test", "npx vitest run"] },
+  "context": { "enabled": true, "thresholds": { "warn": 80000, "compact": 100000, "critical": 120000, "max": 135000 } }
+}
