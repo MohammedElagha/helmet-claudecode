@@ -4,10 +4,11 @@ import os
 import re
 
 CONFIG_REL = os.path.join(".claude", "helmet.json")
+ALT_CONFIG_REL = os.path.join(".helmet", "helmet.json")
 
 
 def project_dir():
-    return os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    return os.environ.get("CLAUDE_PROJECT_DIR") or os.environ.get("HELMET_PROJECT_DIR") or os.getcwd()
 
 
 def read_json(path, default=None):
@@ -18,14 +19,34 @@ def read_json(path, default=None):
         return default
 
 
+def config_path(project=None):
+    """Locate Helmet config: HELMET_CONFIG_PATH -> .claude/helmet.json -> .helmet/helmet.json."""
+    env_cfg = os.environ.get("HELMET_CONFIG_PATH")
+    if env_cfg and os.path.exists(env_cfg):
+        return env_cfg
+    root = project or project_dir()
+    for rel in (CONFIG_REL, ALT_CONFIG_REL):
+        p = os.path.join(root, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(root, CONFIG_REL)
+
+
 def load_config(project=None):
-    """Project config (.claude/helmet.json); {} when absent or invalid."""
-    cfg = read_json(os.path.join(project or project_dir(), CONFIG_REL), {})
+    """Project config (.claude/helmet.json or .helmet/helmet.json); {} when absent or invalid."""
+    cfg = read_json(config_path(project), {})
     return cfg if isinstance(cfg, dict) else {}
 
 
 def state_dir(project=None):
-    return os.environ.get("HELMET_STATE_DIR") or os.path.join(project or project_dir(), ".claude", "helmet", "state")
+    if os.environ.get("HELMET_STATE_DIR"):
+        return os.environ["HELMET_STATE_DIR"]
+    root = project or project_dir()
+    if os.path.exists(os.path.join(root, CONFIG_REL)) or os.path.exists(os.path.join(root, ".claude", "helmet")):
+        return os.path.join(root, ".claude", "helmet", "state")
+    if os.path.exists(os.path.join(root, ALT_CONFIG_REL)) or os.path.exists(os.path.join(root, ".helmet")):
+        return os.path.join(root, ".helmet", "state")
+    return os.path.join(root, ".claude", "helmet", "state")
 
 
 def ensure_state_dir(path):
