@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Helmet context monitor: warns about ACTIVE context size (not cumulative tokens).
 
-Usage (hook command): context_monitor.py <session-start|prompt|tool|stop>
+Usage (hook command): context_monitor.py [--host claude|codex|antigravity|opencode] <session-start|prompt|tool|stop>
 Reads hook JSON on stdin, prints hook JSON on stdout, always exits 0.
 Token source: status line metrics when fresh, else the last main-thread
 assistant usage in a bounded tail of the transcript. State is per session.
-Config: .claude/helmet.json -> "context" (thresholds etc.).
+Config: .claude/helmet.json or .helmet/helmet.json -> "context" (thresholds etc.).
 """
 import json
 import os
@@ -39,6 +39,24 @@ DEFAULTS = {
 STATE = state_dir()
 
 
+def parse_args(argv):
+    host, event = None, ""
+    i = 1
+    while i < len(argv):
+        if argv[i] == "--host" and i + 1 < len(argv):
+            host = argv[i + 1].strip().lower()
+            i += 2
+        elif argv[i].startswith("--host="):
+            host = argv[i].split("=", 1)[1].strip().lower()
+            i += 1
+        else:
+            event = argv[i]
+            i += 1
+    if host == "agy":
+        host = "antigravity"
+    return host, event
+
+
 def write_json(path, data):
     tmp = "%s.%d.tmp" % (path, os.getpid())
     with open(tmp, "w", encoding="utf-8") as f:
@@ -46,8 +64,8 @@ def write_json(path, data):
     os.replace(tmp, path)
 
 
-def load_cfg():
-    user = load_config().get("context") or {}
+def load_cfg(project=None):
+    user = load_config(project).get("context") or {}
     cfg = dict(DEFAULTS)
     cfg.update({k: v for k, v in user.items() if k != "thresholds"})
     cfg["thresholds"] = {**DEFAULTS["thresholds"], **(user.get("thresholds") or {})}
@@ -95,32 +113,33 @@ def tokens_from_transcript(path, max_bytes):
     return None
 
 
-def measure(sid, transcript, cfg):
-    m = read_json(os.path.join(STATE, sid + ".metrics.json"), {}) or {}
+def measure(sid, transcript, cfg, st_dir):
+    m = read_json(os.path.join(st_dir, sid + ".metrics.json"), {}) or {}
     window = int(m.get("window") or 0) or int(cfg["default_window"])
     if m.get("tokens") is not None and time.time() - float(m.get("ts", 0)) <= cfg["metrics_max_age_s"]:
         return int(m["tokens"]), window, "statusline"
     return tokens_from_transcript(transcript, int(cfg["transcript_tail_bytes"])), window, "transcript"
 
 
-def messages(level, tokens, window, t):
+def messages(level, tokens, window, t, host="claude"):
     k = lambda n: "%.0fk" % (n / 1000)
     head = "[helmet:context] Active context ~%s of %s window" % (k(tokens), k(window))
+    ask_tool = "ask_question" if host == "antigravity" else "AskUserQuestion"
     user = {
         "warn": "%s: early warning (>= %s)." % (head, k(t["warn"])),
         "compact": "%s: compaction recommended (>= %s). Run /compact at a natural break." % (head, k(t["compact"])),
-        "critical": "%s: CRITICAL (>= %s). Claude will pause and ask how to proceed." % (head, k(t["critical"])),
+        "critical": "%s: CRITICAL (>= %s). The agent will pause and ask how to proceed." % (head, k(t["critical"])),
         "max": "%s: target maximum reached (>= %s). Compact or start a fresh session soon." % (head, k(t["max"])),
     }[level]
     ask = (
         head + ": CRITICAL threshold reached. At the next safe point (after the current atomic step; never in the "
-        "middle of a multi-file edit, migration or test fix), STOP and ask the user ONCE with the AskUserQuestion tool "
+        "middle of a multi-file edit, migration or test fix), STOP and ask the user ONCE with the " + ask_tool + " tool "
         "(header 'Context'), options exactly: "
         "1) 'Compact and resume' - write a 3-line resume note in chat, then the user runs /compact; "
         "2) 'Continue without compaction'; "
         "3) 'Save progress, fresh session' - write task state, done/remaining steps and changed files to "
-        ".claude/helmet/state/handoff.md, then the user runs /clear; "
-        "4) 'Finish current operation, then compact' - finish only the in-flight step, then ask the user to run /compact. "
+        "the Helmet state handoff.md, then the user starts a fresh session; "
+        "4) 'Finish current operation, then compact' - finish only the in-flight step, then ask the user to compact. "
         "Never run /compact or /clear yourself. Do not ask again this compaction cycle."
     )
     agent = {
@@ -133,15 +152,15 @@ def messages(level, tokens, window, t):
 
 
 def emit(obj):
-    if obj:
+    if obj is not None:
         sys.stdout.write(json.dumps(obj))
 
 
-def prune(cfg):
+def prune(cfg, st_dir):
     cutoff = time.time() - 86400 * float(cfg["state_retention_days"])
     try:
-        for name in os.listdir(STATE):
-            p = os.path.join(STATE, name)
+        for name in os.listdir(st_dir):
+            p = os.path.join(st_dir, name)
             if name.endswith((".json", ".lock")) and os.path.getmtime(p) < cutoff:
                 os.remove(p)
     except OSError:
@@ -160,48 +179,65 @@ def lock(fh):
 
 
 def main():
-    event = sys.argv[1] if len(sys.argv) > 1 else ""
+    cli_host, event = parse_args(sys.argv)
     try:
         data = json.load(sys.stdin)
     except ValueError:
         return
-    if data.get("agent_id"):  # inside a subagent: monitor the main thread only
+    host = cli_host or ("antigravity" if ("conversationId" in data or "hookEventName" in data) else "claude")
+    if data.get("agent_id") or data.get("agentId"):  # inside a subagent: monitor the main thread only
+        if host == "antigravity":
+            emit({})
         return
-    sid = str(data.get("session_id") or "")
+    sid = str(data.get("session_id") or data.get("conversationId") or "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", sid):
+        if host == "antigravity":
+            emit({})
         return
-    cfg = load_cfg()
+    cwd = data.get("cwd")
+    cfg = load_cfg(cwd)
     if not cfg.get("enabled", True):
+        if host == "antigravity":
+            emit({})
         return
-    ensure_state_dir(STATE)
-    state_path = os.path.join(STATE, sid + ".state.json")
+    st_dir = state_dir(cwd) if cwd and not os.environ.get("HELMET_STATE_DIR") else STATE
+    ensure_state_dir(st_dir)
+    state_path = os.path.join(st_dir, sid + ".state.json")
 
-    with open(os.path.join(STATE, sid + ".lock"), "w") as lk:
+    with open(os.path.join(st_dir, sid + ".lock"), "w") as lk:
         lock(lk)
         state = read_json(state_path, {}) or {}
         state.setdefault("fired", [])
         state.setdefault("cycle", 0)
 
         if event == "session-start":
-            out = None
+            out = {} if host == "antigravity" else None
             if data.get("source") == "compact":
                 state.update(fired=[], pending=None, cycle=state["cycle"] + 1, last_tokens=0)
                 try:
-                    os.remove(os.path.join(STATE, sid + ".metrics.json"))
+                    os.remove(os.path.join(st_dir, sid + ".metrics.json"))
                 except OSError:
                     pass
                 write_json(state_path, state)
-            elif data.get("source") in ("startup", "clear"):
-                prune(cfg)
-                if os.path.exists(os.path.join(STATE, "handoff.md")):
-                    out = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext":
-                           "[helmet:context] A saved task handoff exists at .claude/helmet/state/handoff.md. "
-                           "If the user asks to resume, read it; delete it once the task is resumed."}}
+            elif data.get("source") in ("startup", "clear", None):
+                prune(cfg, st_dir)
+                if os.path.exists(os.path.join(st_dir, "handoff.md")):
+                    msg = (
+                        "[helmet:context] A saved task handoff exists at " + os.path.join(st_dir, "handoff.md") + ". "
+                        "If the user asks to resume, read it; delete it once the task is resumed."
+                    )
+                    if host == "antigravity":
+                        out = {"systemMessage": msg}
+                    else:
+                        out = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": msg}}
             emit(out)
             return
 
-        tokens, window, source = measure(sid, data.get("transcript_path"), cfg)
+        transcript = data.get("transcript_path") or data.get("transcriptPath")
+        tokens, window, source = measure(sid, transcript, cfg, st_dir)
         if tokens is None:
+            if host == "antigravity":
+                emit({})
             return
         t = effective_thresholds(cfg, window)
 
@@ -213,9 +249,9 @@ def main():
         if crossed:
             top = crossed[-1]
             state["fired"] = [lv for lv in LEVELS if lv in state["fired"] or lv in crossed]
-            user_msg, agent_msg = messages(top, tokens, window, t)
+            user_msg, agent_msg = messages(top, tokens, window, t, host=host)
             if "critical" in crossed and top == "max":  # jumped past critical: still ask once
-                agent_msg = messages("critical", tokens, window, t)[1]
+                agent_msg = messages("critical", tokens, window, t, host=host)[1]
         elif state.get("pending"):
             agent_msg = state["pending"]
         state["pending"] = None
@@ -225,18 +261,27 @@ def main():
         if user_msg:
             out["systemMessage"] = user_msg
         if agent_msg:
-            if event in ("prompt", "tool"):
-                out["hookSpecificOutput"] = {
-                    "hookEventName": "UserPromptSubmit" if event == "prompt" else "PostToolUse",
-                    "additionalContext": agent_msg,
-                }
-            elif event == "stop":
-                if "AskUserQuestion" in agent_msg and not data.get("stop_hook_active"):
-                    out.update(decision="block", reason=agent_msg)  # continue once to ask the user
+            if host == "antigravity":
+                if event == "stop":
+                    if "ask_question" in agent_msg and not data.get("stop_hook_active"):
+                        out.update(decision="continue", reason=agent_msg)
+                    else:
+                        state["pending"] = agent_msg
                 else:
-                    state["pending"] = agent_msg  # deliver on next prompt/tool event
+                    out["systemMessage"] = agent_msg
+            else:
+                if event in ("prompt", "tool"):
+                    out["hookSpecificOutput"] = {
+                        "hookEventName": "UserPromptSubmit" if event == "prompt" else "PostToolUse",
+                        "additionalContext": agent_msg,
+                    }
+                elif event == "stop":
+                    if ("AskUserQuestion" in agent_msg or "ask_question" in agent_msg) and not data.get("stop_hook_active"):
+                        out.update(decision="block", reason=agent_msg)  # continue once to ask the user
+                    else:
+                        state["pending"] = agent_msg  # deliver on next prompt/tool event
         write_json(state_path, state)
-        emit(out)
+        emit(out if (out or host == "antigravity") else None)
 
 
 if __name__ == "__main__":
