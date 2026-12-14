@@ -175,27 +175,46 @@ def changed_lines(base, files, cwd=None):
         a = line.split("\t")
         if len(a) >= 2 and a[0].isdigit() and a[1].isdigit():
             total += int(a[0]) + int(a[1])
+    # untracked files are invisible to `git diff`: count their lines as additions
+    rc, un = git(["ls-files", "--others", "--exclude-standard", "--"] + list(files), cwd)
+    root = repo_root(cwd)
+    for f in un.splitlines() if rc == 0 else []:
+        try:
+            with open(os.path.join(root, f), "rb") as fh:
+                data = fh.read()
+            if b"\0" not in data[:8000]:
+                total += data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
+        except OSError:
+            pass
     return total
 
 
 def fingerprint(cwd=None):
-    """Hash of HEAD + working-tree diff + untracked contents: identifies the exact revision under test."""
+    """Content hash of every file changed vs the merge-base with the base branch (committed, staged,
+    unstaged or untracked). Independent of HEAD and of commit/stage state, so committing already
+    verified content keeps its quality marker valid; any content change invalidates it."""
     h = hashlib.sha256()
-    rc, head = git(["rev-parse", "HEAD"], cwd)
-    h.update((head if rc == 0 else "nohead").encode())
-    rc, diff = git(["diff", "HEAD"], cwd)
-    h.update(diff.encode("utf-8", "replace"))
-    rc, un = git(["ls-files", "--others", "--exclude-standard"], cwd)
+    try:
+        base = acfg()["workflow"].get("base") or "main"
+    except Exception:
+        base = "main"
+    mb = merge_base(base, cwd)
+    h.update((mb or "nohead").encode())
+    names = set()
+    rc, out = git(["diff", "--name-only", mb or "HEAD"], cwd)
+    names.update(out.splitlines() if rc == 0 else [])
+    rc, out = git(["ls-files", "--others", "--exclude-standard"], cwd)
+    names.update(out.splitlines() if rc == 0 else [])
     root = repo_root(cwd)
-    for f in sorted(un.splitlines()):
-        if f.replace("\\", "/").startswith((".claude/helmet/", ".helmet/")):
+    for f in sorted(n.replace("\\", "/") for n in names if n.strip()):
+        if f.startswith((".claude/helmet/", ".helmet/")):
             continue  # Helmet's own state/backups must not change the revision identity
         h.update(f.encode())
         try:
             with open(os.path.join(root, f), "rb") as fh:
                 h.update(fh.read())
         except OSError:
-            pass
+            h.update(b"<absent>")
     return h.hexdigest()[:16]
 
 

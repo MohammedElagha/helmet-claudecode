@@ -147,6 +147,10 @@ class RiskTests(unittest.TestCase):
         open(os.path.join(self.d, "src/auth/login.py"), "w").write("pass\n")
         self.assertEqual(self.assess()["level"], "HIGH")
 
+    def test_untracked_files_count_toward_lines(self):
+        open(os.path.join(self.d, "src/new.py"), "w").write("a=1\n" * 30)
+        self.assertEqual(self.assess()["lines"], 30)
+
     def test_stricter_of_estimate_and_diff_wins(self):
         open(os.path.join(self.d, "src/app.py"), "a").write("y=2\n")
         res = self.assess("--estimate", "LOW")
@@ -289,6 +293,14 @@ class GateTests(unittest.TestCase):
         r = self.g("verify")
         self.assertEqual(r.returncode, 1)
         self.assertIn("different revision", r.stdout)
+
+    def test_commit_after_quality_keeps_marker_valid(self):
+        open(os.path.join(self.d, "src/new.py"), "w").write("n=1\n")  # new untracked file
+        self.g("quality", "MEDIUM", "functional=pass", "review=pass")
+        self.assertEqual(self.g("verify").returncode, 0)
+        subprocess.run(["git", "add", "-A"], cwd=self.d, check=True)
+        subprocess.run(["git", "commit", "-qm", "task"], cwd=self.d, check=True)
+        self.assertEqual(self.g("verify").returncode, 0)
 
     def test_missing_required_and_underrated_risk_block(self):
         self.g("quality", "MEDIUM", "functional=pass")

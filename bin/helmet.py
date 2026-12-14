@@ -904,7 +904,7 @@ def cmd_install(a, update=False):
 def ensure_ignore(ctx):
     gi = os.path.join(ctx.home, ".gitignore")
     if not os.path.exists(gi):
-        write_text(gi, "state/\nperf-out/\nbackups/\n")
+        write_text(gi, "state/\nperf-out/\nbackups/\n__pycache__/\n*.pyc\n")
 
 
 def cmd_uninstall(a):
