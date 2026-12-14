@@ -27,6 +27,9 @@ def make_repo(files, automation=None, branch="feature/x"):
     d = make_project(dict({".claude/helmet.json": cfg, "README.md": "x\n"}, **files))
     subprocess.run(["git", "init", "-q"], cwd=d, check=True)
     git(d, "symbolic-ref", "HEAD", "refs/heads/main")
+    git(d, "config", "user.email", "t@example.com")   # CI runners have no identity; `gate finish` makes a merge commit
+    git(d, "config", "user.name", "t")
+    git(d, "config", "commit.gpgsign", "false")
     git(d, "add", "-A")
     git(d, "commit", "-qm", "init")
     if branch:
