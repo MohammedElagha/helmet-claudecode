@@ -34,6 +34,25 @@
     "riskHighPatterns": [
       "**/migrations/**",
       "**/*.sql"
-    ]
+    ],
+    "automation": {
+      "immutablePaths": [
+        "**/migrations/**"
+      ],
+      "approvalGates": [
+        {
+          "id": "sql-truncate",
+          "class": "irreversible",
+          "pattern": "(?i)\\btruncate\\s+table\\b",
+          "message": "truncating a table"
+        },
+        {
+          "id": "orm-reset",
+          "class": "irreversible",
+          "pattern": "prisma\\s+migrate\\s+reset|alembic\\s+downgrade\\s+base",
+          "message": "database reset"
+        }
+      ]
+    }
   }
 }

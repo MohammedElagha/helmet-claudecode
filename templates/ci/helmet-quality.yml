@@ -1,0 +1,24 @@
+# Helmet quality workflow template (copied by `automation.py scaffold ci`).
+# Review before use: not verified against your repository. Adjust branches, setup and test commands.
+name: helmet-quality
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate automation config
+        run: python3 .claude/helmet/scripts/automation.py validate
+      - name: Rule checks against the base branch
+        run: python3 .claude/helmet/scripts/automation.py rules check --base origin/${{ github.base_ref }}
+      - name: Risk assessment of the actual diff
+        run: python3 .claude/helmet/scripts/automation.py risk assess --base origin/${{ github.base_ref }}
+      # Add your project's own build and test steps here (use the commands from helmet.json).

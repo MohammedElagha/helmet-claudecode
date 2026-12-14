@@ -27,6 +27,21 @@
       "**/order*/**",
       "**/stock*/**",
       "**/inventory*/**"
-    ]
+    ],
+    "automation": {
+      "riskSignals": [
+        {
+          "match": [
+            "**/*stock*/**",
+            "**/*inventory*/**",
+            "**/*order*/**",
+            "**/*Stock*",
+            "**/*Order*"
+          ],
+          "level": "HIGH",
+          "reason": "stock or order integrity"
+        }
+      ]
+    }
   }
 }

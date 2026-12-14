@@ -29,10 +29,19 @@ Pipeline: Planning -> Implementation -> Code Review -> Security Review -> Functi
 
 Subagent names carry a plugin prefix when installed as a plugin (`helmet:helmet-code-reviewer`). Write scopes are enforced by the Helmet guard hook when enabled; otherwise they are instructions only - say so in the summary.
 
+## Automation modules (optional; follow `helmet-automation` for the commands)
+Check `automation.py status` once. Modules that are OFF change nothing; for those that are ON:
+- **rules**: list and read the rule documents that apply to the planned paths; add them to every brief as `Rules:`; hook feedback is binding.
+- **risk**: levels LOW, MEDIUM, HIGH, CRITICAL, EXTREME. Estimate before coding, run `risk assess --estimate <LEVEL>` after; the stricter level wins and escalation means running the extra checks automatically.
+- **workflow**: `gate plan <LEVEL>` decides required checks. Skip a check that already passed on this exact revision (`gate should-run`). Count each fix with `gate attempt` and escalate on exit 4 instead of looping. Record with `gate quality`, then `gate verify`. Conditional stages: performance only when relevant; e2e/performance may be `na` only where the policy lists them optional.
+- **approval**: AUTONOMOUS by default; ask a human only at or above `risk.approvalAtOrAbove` or for a gated command. HUMAN_GUIDED only on explicit request (one task at a time, a checkpoint after each). A timeout never authorizes an irreversible, destructive or production action.
+- **deploy / ops**: only via `helmet-deploy`, dry-run first; deployment readiness = verified gate + clean tree + no pending approvals.
+Optional third-party skills named in `workflow.optionalSkills` (for example a dedicated security scanner for the security check) are used only if installed; never required, never a reason to block.
+
 ## Stage 0 - Intake and risk
 1. Restate objective and acceptance criteria (infer and state them if missing; ask only if truly ambiguous).
 2. Read the relevant docs sections; verify critical facts in source.
-3. Classify (escalate on surprises). Use `.claude/helmet.json` -> `risk.highPatterns` (paths/keywords the project marked high-risk) in addition to judgment:
+3. Classify (escalate on surprises; with the risk module ON also EXTREME = irreversible damage, major data loss, severe exposure or production impact, which needs human approval). Use `.claude/helmet.json` -> `risk.highPatterns` (paths/keywords the project marked high-risk) in addition to judgment:
    - **Low** - small isolated fix, UI/text: implement, targeted validation, no agents.
    - **Medium** - new feature, business logic, queries, API, schema: short plan; code review + functional testing; add security review if data integrity/access is affected.
    - **High** - authentication/authorization, money/payments, inventory or ledger state, PII, concurrency, destructive operations, shared core components: structured plan, all three gates, fix every confirmed Critical/High.

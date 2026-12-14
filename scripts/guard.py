@@ -151,6 +151,20 @@ def main():
     agent_type, tool, ti, cwd = extract_event(data, host)
     role = role_of(agent_type)
     if not role:
+        # Main thread / other agents: optional automation policies (no-op unless a module is enabled).
+        try:
+            import auto_hook
+            verdict = auto_hook.pre_check(tool, ti, cwd)
+        except Exception as exc:  # never wedge a session on automation bugs
+            sys.stderr.write("helmet automation error (allowing): %s\n" % exc)
+            verdict = None
+        if verdict:
+            action, msg = verdict
+            if action == "ask" and host == "claude":
+                sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",
+                                                                     "permissionDecisionReason": "Helmet: " + msg}}) + "\n")
+                sys.exit(0)
+            block(msg, host)
         allow(host)
     bash_policy, write_policy = role
     guard = load_config(cwd).get("guard") or {}

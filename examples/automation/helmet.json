@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "profiles": ["node-ts"],
+  "commands": { "test": "npm test", "lint": "npm run lint", "build": "npm run build", "format": null, "dev": null, "e2e": "npx playwright test" },
+  "risk": { "highPatterns": ["src/billing/**"] },
+  "guard": { "readonlyCommands": [], "testCommands": ["npm test"], "perfCommands": [], "scopes": {} },
+  "automation": {
+    "mode": "AUTONOMOUS",
+    "modules": { "rules": true, "risk": true, "approval": true, "workflow": true, "deploy": false, "ops": false },
+    "network": { "allowedHosts": ["localhost", "127.0.0.1", "staging.internal.example"] },
+    "rules": {
+      "protectedPaths": [".env", ".env.*", "**/*.pem"],
+      "immutablePaths": ["migrations/**"],
+      "checks": [
+        { "id": "debug-call", "paths": ["src/**/*.ts"], "pattern": "console\\.log\\(|debugger;", "severity": "warn", "message": "debug output left in code" },
+        { "id": "new-dependency", "paths": ["package.json"], "pattern": "\"[^\"]+\":\\s*\"[\\^~0-9]", "severity": "approval", "message": "dependency change: justify in the report" }
+      ]
+    },
+    "risk": {
+      "base": "main",
+      "signals": [
+        { "match": ["src/billing/**", "src/payments/**"], "level": "CRITICAL", "reason": "money handling" },
+        { "match": ["infra/production/**"], "level": "EXTREME", "reason": "production infrastructure" }
+      ],
+      "approvalAtOrAbove": "EXTREME"
+    },
+    "approval": {
+      "timeoutSeconds": 3600,
+      "onTimeout": "hold",
+      "gates": [
+        { "id": "prod-db-command", "class": "production", "pattern": "psql .*prod", "message": "command against a production database" }
+      ]
+    },
+    "workflow": {
+      "base": "main",
+      "branching": { "enabled": true, "enforce": false, "protected": ["main"], "prefix": "feature/" },
+      "gate": { "useProjectCommands": true, "commands": [], "conditional": [{ "when": ["src/**", "package.json"], "run": "npm run build" }] },
+      "maxAttempts": 3,
+      "optionalSkills": { "security": ["security-scanner-skill-if-installed"] }
+    },
+    "deploy": {
+      "productionEnabled": false,
+      "forbiddenPatterns": ["prod_db"],
+      "environments": {
+        "staging": {
+          "kind": "staging",
+          "authorized": false,
+          "requiredEnv": ["DEPLOY_TOKEN"],
+          "requiredTools": ["git"],
+          "steps": [{ "name": "build", "run": "npm run build" }, { "name": "release", "run": "./scripts/deploy-staging.sh" }],
+          "health": { "url": "http://staging.internal.example/health", "expectStatus": 200, "retries": 5, "intervalSeconds": 3 },
+          "verify": ["npm run smoke"],
+          "rollback": { "strategy": "command", "commands": ["./scripts/rollback-staging.sh {previous}"], "auto": false }
+        },
+        "production": {
+          "kind": "production",
+          "authorized": false,
+          "steps": ["./scripts/deploy-production.sh"],
+          "rollback": { "strategy": "manual", "instructions": "Re-run the previous release job in CI." }
+        }
+      }
+    },
+    "ops": {
+      "environments": {
+        "staging": {
+          "requiredEnv": ["DEPLOY_TOKEN"],
+          "minDiskFreeGB": 2,
+          "smoke": [
+            { "name": "health", "url": "http://staging.internal.example/health", "expectStatus": 200 },
+            { "name": "migrations applied", "command": "npm run db:status" }
+          ]
+        }
+      },
+      "logs": { "app": { "path": "logs/app.log", "slowPattern": "(?P<path>/\\S+) took (?P<ms>\\d+)ms", "slowMs": 800 } },
+      "thresholds": { "loadPerCpu": 1.5, "memoryPercent": 90, "diskPercent": 90, "slowMs": 1000 }
+    }
+  }
+}

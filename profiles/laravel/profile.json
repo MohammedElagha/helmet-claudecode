@@ -37,7 +37,71 @@
       "routes/**",
       "database/migrations/**",
       "app/Http/Middleware/**"
-    ]
+    ],
+    "automation": {
+      "immutablePaths": [
+        "database/migrations/**"
+      ],
+      "rulesChecks": [
+        {
+          "id": "debug-call",
+          "paths": [
+            "app/**/*.php",
+            "routes/**/*.php"
+          ],
+          "pattern": "\\b(dd|dump|ray|var_dump|print_r)\\(",
+          "severity": "error",
+          "message": "debug call left in code"
+        },
+        {
+          "id": "empty-guarded",
+          "paths": [
+            "app/**/*.php"
+          ],
+          "pattern": "\\$guarded\\s*=\\s*\\[\\s*\\]",
+          "severity": "error",
+          "message": "use an explicit $fillable list"
+        },
+        {
+          "id": "unescaped-blade",
+          "paths": [
+            "resources/views/**/*.blade.php"
+          ],
+          "pattern": "\\{!!",
+          "severity": "error",
+          "message": "unescaped Blade output"
+        }
+      ],
+      "approvalGates": [
+        {
+          "id": "artisan-destructive-db",
+          "class": "irreversible",
+          "pattern": "artisan\\s+(migrate:(fresh|reset|refresh)|db:wipe)",
+          "message": "destructive database command"
+        }
+      ],
+      "riskSignals": [
+        {
+          "match": [
+            "app/Policies/**",
+            "app/Http/Middleware/**",
+            "routes/**"
+          ],
+          "level": "HIGH",
+          "reason": "routes or authorization"
+        }
+      ],
+      "gateConditional": [
+        {
+          "when": [
+            "resources/**",
+            "vite.config.*",
+            "package.json"
+          ],
+          "run": "npm run build"
+        }
+      ]
+    }
   },
   "perf": {
     "adapter": "perf/",

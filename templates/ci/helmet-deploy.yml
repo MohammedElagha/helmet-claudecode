@@ -1,0 +1,23 @@
+# Helmet deploy workflow template. Manual start only (workflow_dispatch); nothing deploys automatically.
+# Production protection belongs in GitHub: create an Environment with required reviewers and
+# reference it below, so a human must approve the run. Replace the placeholder steps.
+name: helmet-deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: staging or production
+        required: true
+        default: staging
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy (replace with your deployment command)
+        run: echo "configure your deployment for ${{ inputs.environment }}"
+      - name: Health check (replace the URL)
+        run: echo "run your health check here"

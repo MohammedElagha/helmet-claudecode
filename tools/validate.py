@@ -148,8 +148,28 @@ def check_links_and_mermaid():
                 err("%s: broken link %s" % (rel, t))
 
 
+def check_automation():
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    from auto_common import DEFAULTS, deep_merge, validate_config
+    for rel in glob.glob(os.path.join(ROOT, "examples", "*", "helmet.json")):
+        block = json.load(open(rel, encoding="utf-8")).get("automation")
+        if block is not None:
+            for prob in validate_config(deep_merge(DEFAULTS, block)):
+                err("%s: automation config: %s" % (os.path.relpath(rel, ROOT), prob))
+    for p in glob.glob(os.path.join(ROOT, "profiles", "*", "profile.json")):
+        auto = json.load(open(p, encoding="utf-8")).get("suggested", {}).get("automation", {})
+        for k in auto:
+            if k not in ("immutablePaths", "rulesChecks", "approvalGates", "riskSignals", "gateConditional"):
+                err("%s: unknown suggested.automation key %s" % (os.path.relpath(p, ROOT), k))
+        for item in auto.get("rulesChecks", []) + auto.get("approvalGates", []):
+            try:
+                re.compile(item["pattern"])
+            except (re.error, KeyError):
+                err("%s: invalid automation pattern %r" % (os.path.relpath(p, ROOT), item))
+
+
 def main():
-    for f in (check_json, check_python, check_agents_skills, check_profiles, check_hooks, check_versions, check_links_and_mermaid):
+    for f in (check_json, check_python, check_agents_skills, check_profiles, check_automation, check_hooks, check_versions, check_links_and_mermaid):
         try:
             f()
         except Exception as e:  # report, keep going

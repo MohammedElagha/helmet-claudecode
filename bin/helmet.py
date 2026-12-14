@@ -529,7 +529,8 @@ def wanted_hooks(ctx):
         "SessionStart": [mon("session-start")],
         "UserPromptSubmit": [mon("prompt")],
         "PreToolUse": [{"matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": hook_cmd(ctx, "guard.py"), "timeout": 5}]}],
-        "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": hook_cmd(ctx, "context_monitor.py", "tool"), "timeout": 5}]}],
+        "PostToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": hook_cmd(ctx, "context_monitor.py", "tool"), "timeout": 5}]}]
+        + ([{"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [{"type": "command", "command": hook_cmd(ctx, "auto_hook.py", "post-edit"), "timeout": 10}]}] if getattr(ctx, "automation", False) else []),
         "Stop": [mon("stop")],
     }
 
@@ -667,6 +668,9 @@ def merge_codex_hooks(ctx, man):
             return
     scripts_base = (ctx.runtime_rel + "/scripts") if ctx.scope == "project" else os.path.join(ctx.home, "scripts").replace(os.sep, "/")
     wanted = build_codex_hooks(ctx.python, scripts_base)
+    if getattr(ctx, "automation", False):
+        wanted["PostToolUse"] = wanted["PostToolUse"] + [{"matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [
+            {"type": "command", "command": '%s "%s/auto_hook.py" --host codex post-edit' % (ctx.python, scripts_base), "timeout": 10}]}]
     new = json.loads(json.dumps(cur))
     if "description" not in new:
         new["description"] = "Helmet lifecycle hooks for Codex."
@@ -733,7 +737,8 @@ def claude_md_block():
 
 
 def agents_md_block(config_rel):
-    return read_text(os.path.join(SRC, "templates", "AGENTS.helmet.md")).replace("{{CONFIG_PATH}}", config_rel).strip()
+    runtime = "/".join(config_rel.split("/")[:-1]) + ("/helmet" if config_rel.startswith(".claude/") else "")
+    return read_text(os.path.join(SRC, "templates", "AGENTS.helmet.md")).replace("{{CONFIG_PATH}}", config_rel).replace("{{RUNTIME_PATH}}", runtime).strip()
 
 
 def set_instruction_md(ctx, man, filename, body_text, man_key, remove=False):
@@ -792,6 +797,50 @@ def cmd_detect(a):
     return 0
 
 
+def wants_automation(ctx, a):
+    """Automation hooks are registered only for projects that opt in (flag, or an existing automation block)."""
+    cfg = read_json(ctx.config_path, {}) if os.path.exists(ctx.config_path) else {}
+    return getattr(a, "automation", None) is not None or (isinstance(cfg, dict) and isinstance(cfg.get("automation"), dict))
+
+
+def apply_automation(ctx, enable_arg, profs):
+    """Add the automation block (all modules OFF) to helmet.json if absent; optionally enable modules."""
+    sys.path.insert(0, os.path.join(SRC, "scripts"))
+    import automation as auto
+    from auto_common import MODULES
+    enable = [m for m in (enable_arg or "").split(",") if m]
+    bad = [m for m in enable if m not in MODULES]
+    if bad:
+        die("unknown automation module(s): %s (valid: %s)" % (", ".join(bad), ", ".join(MODULES)))
+    if not os.path.exists(ctx.config_path):
+        ctx.say("note", "automation block is added once %s exists (re-run after init)" % ctx.config_rel)
+        return
+    cfg = read_json(ctx.config_path)
+    if not isinstance(cfg, dict):
+        ctx.say("SKIPPED", "%s is not valid JSON; not touching it." % ctx.config_rel)
+        return
+    new = json.loads(json.dumps(cfg))
+    if "automation" not in new:
+        new["automation"] = auto.template(new.get("profiles") or profs)
+    for m in enable:
+        new["automation"].setdefault("modules", {})[m] = True
+    if new == cfg:
+        ctx.say("same", "%s automation block" % ctx.config_rel)
+        return
+    ctx.say("merge", "%s (+automation%s)" % (ctx.config_rel, ", enabled: " + ",".join(enable) if enable else " block, all modules off"))
+    if ctx.dry:
+        return
+    os.makedirs(ctx.backup_dir, exist_ok=True)
+    shutil.copy2(ctx.config_path, os.path.join(ctx.backup_dir, "helmet.json"))
+    write_text(ctx.config_path, json.dumps(new, indent=2) + "\n")
+
+
+def cmd_automation(rest):
+    sys.path.insert(0, os.path.join(SRC, "scripts"))
+    import automation as auto
+    return auto.main(rest)
+
+
 def cmd_install(a, update=False):
     probe_root = os.path.expanduser("~") if getattr(a, "scope", "project") == "global" else os.path.abspath(getattr(a, "root", None) or os.getcwd())
     det = detect(probe_root) if getattr(a, "scope", "project") == "project" else {"profiles": [], "commands": {}, "docs": {}, "root": probe_root, "agents": detect_agents(probe_root)}
@@ -805,6 +854,7 @@ def cmd_install(a, update=False):
     print("Helmet %s %s -> %s (%s scope)%s" % ("update" if update else "install", version(), ctx.root, ctx.scope, "  [DRY RUN]" if ctx.dry else ""))
     print("agents: %s | components: %s | profiles: %s" % (",".join(target_agents), ",".join(sorted(comps)), ",".join(profs) or "none"))
     conflicts = 0
+    ctx.automation = wants_automation(ctx, a)
     for rel, data, ex in plan_files(comps, profs, target_agents, ctx.runtime_rel, ctx.config_rel, ctx.scope, ctx.python, root=ctx.root):
         st = place(ctx, man, rel, data, ex)
         conflicts += st == "conflict"
@@ -823,6 +873,8 @@ def cmd_install(a, update=False):
             write_text(ctx.config_path, json.dumps(cfg, indent=2) + "\n")
     elif ctx.scope == "project":
         ctx.say("kept", "%s (existing config never overwritten)" % ctx.config_rel)
+    if getattr(a, "automation", None) is not None and ctx.scope == "project":
+        apply_automation(ctx, a.automation, profs)
     if getattr(a, "claude_md", False) and ctx.scope == "project":
         set_instruction_md(ctx, man, "CLAUDE.md", claude_md_block(), "claudeMd")
     if getattr(a, "agents_md", False) and ctx.scope == "project":
@@ -933,6 +985,8 @@ def cmd_init(a):
     for rel, data, ex in plan_files(comps, profs, target_agents, ctx.runtime_rel, ctx.config_rel, ctx.scope, ctx.python, root=ctx.root):
         if rel.startswith(ctx.runtime_rel + "/") and not os.path.exists(os.path.join(ctx.root, *rel.split("/"))):
             place(ctx, man, rel, data, ex)
+    if getattr(a, "automation", None) is not None:
+        apply_automation(ctx, a.automation, profs)
     if a.claude_md:
         set_instruction_md(ctx, man, "CLAUDE.md", claude_md_block(), "claudeMd")
     if getattr(a, "agents_md", False):
@@ -968,6 +1022,12 @@ def cmd_validate(a):
             check(None, "modified since install: " + rel, res)
     if os.path.exists(ctx.config_path):
         check(isinstance(read_json(ctx.config_path), dict), "%s is valid JSON" % ctx.config_rel, res)
+        acfg_raw = (read_json(ctx.config_path) or {}).get("automation") if isinstance(read_json(ctx.config_path), dict) else None
+        if isinstance(acfg_raw, dict):
+            sys.path.insert(0, os.path.join(SRC, "scripts"))
+            from auto_common import DEFAULTS, deep_merge, validate_config
+            probs = validate_config(deep_merge(DEFAULTS, acfg_raw))
+            check(not probs, "automation config %s" % ("is valid" if not probs else "problems: " + "; ".join(probs)), res)
 
     # Claude Code hooks & agents
     st = os.path.join(ctx.claude, "settings.json")
@@ -1035,6 +1095,9 @@ def cmd_doctor(a):
     if cfg:
         for k in ("test", "lint"):
             check(True if cfg.get("commands", {}).get(k) else None, "command '%s': %s" % (k, cfg.get("commands", {}).get(k) or "not configured (agents will report it as unknown)"), res)
+    if cfg and isinstance(cfg.get("automation"), dict):
+        mods = [m for m, on in (cfg["automation"].get("modules") or {}).items() if on]
+        check(True, "automation modules ON: %s" % (", ".join(mods) or "none"), res)
     return 1 if any(ok is False for ok, _ in res) else 0
 
 
@@ -1057,6 +1120,8 @@ def main(argv=None):
             sp.add_argument("--claude-md", action="store_true", help="add a delimited Helmet block to CLAUDE.md")
             sp.add_argument("--agents-md", action="store_true", help="add a delimited Helmet block to AGENTS.md")
             sp.add_argument("--strict", action="store_true", help="exit 1 when conflicts were skipped")
+            sp.add_argument("--automation", nargs="?", const="", default=None, metavar="MODULES",
+                            help="add the automation block (modules OFF); optionally enable a comma list of: rules,risk,approval,workflow,deploy,ops")
 
     d = sub.add_parser("detect", help="read-only stack and agent detection")
     d.add_argument("--root")
@@ -1073,10 +1138,15 @@ def main(argv=None):
     i.add_argument("--perf", action="store_true", help="enable perf tooling and copy it into runtime/perf")
     i.add_argument("--claude-md", action="store_true")
     i.add_argument("--agents-md", action="store_true")
+    i.add_argument("--automation", nargs="?", const="", default=None, metavar="MODULES", help="add the automation block (modules OFF); optionally enable a comma list")
     i.add_argument("--docs", action="store_true", help="create missing docs skeletons from templates")
     for n in ("validate", "doctor"):
         common(sub.add_parser(n))
     sub.add_parser("version")
+    sub.add_parser("automation", help="automation modules CLI: status|init|enable|disable|validate|scaffold|rules|risk|approval|gate|deploy|ops (see docs/automation.md)")
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if raw[:1] == ["automation"]:
+        return cmd_automation(raw[1:])
     a = p.parse_args(argv)
     if a.cmd == "version":
         print(version())
