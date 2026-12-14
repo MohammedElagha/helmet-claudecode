@@ -1,6 +1,6 @@
 ---
 name: helmet-deploy
-description: Config-driven deployment, staging verification and operations checks - dry-run plan, readiness, health check, smoke tests, log and resource analysis, rollback plan. Real deployments need explicit authorization and, for production, a fresh human approval. Use only when the user runs /helmet-deploy or explicitly asks to deploy, verify staging, or analyze logs/resources.
+description: Config-driven deploy and ops: dry-run-by-default pipeline, authorization, production gating, health checks, rollback, smoke tests, log analysis. Use only with the deploy/ops module ON.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "<plan|run|health|rollback|smoke|logs|resources> <environment> [--execute]"

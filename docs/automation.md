@@ -155,3 +155,9 @@ These integrations reuse the host wiring added in 1.0.x and are unit-tested at t
 - Risk levels come from path and size signals plus the agent's own estimate; tune `risk.signals` for your domain.
 - Resource snapshots use `/proc/meminfo` and `os.getloadavg` (Linux and macOS load; memory is Linux only). Log analysis is regex-based.
 - Deploy and ops were exercised only against local stubs. Run `deploy plan` and a staging dry run in your environment before trusting a pipeline.
+
+## Semantic risk (1.1.1)
+Besides paths, `risk assess` scans the added and removed diff lines (untracked files included) for behavior signals: rate limiting, authorization checks, auth/hashing/tokens, transactions and locking, raw SQL, destructive operations, command execution, unescaped output and hard-coded credentials (HIGH). Changes limited to comments, whitespace or plain template text are LOW. Tune with `risk.semantic` (`enabled`, `useDefaults`, `signals: [{pattern, level, reason, files}]`) and `risk.lowPatterns` (globs treated as cosmetic). Limits: regex heuristics, not data-flow analysis; add project signals for domain-specific code (stock, pricing).
+
+## Subagent guard (1.1.1)
+Reviewers (`helmet-code-reviewer`, `helmet-security-reviewer`) may run the configured `guard.testCommands` as evidence; the performance tester may also run them. Plain `a && b`, `a; b` and `a | head|tail|wc|grep|cut|nl` chains are allowed when every part is individually allowlisted. Redirects, substitution, variables, background jobs and any other pipe target stay blocked; write scopes are unchanged.

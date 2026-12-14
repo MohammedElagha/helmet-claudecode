@@ -1,6 +1,6 @@
 ---
 name: helmet-workflow
-description: Lead/orchestrator workflow - classify risk, plan, implement (directly or via helmet-implementer), then run code review, security review and functional testing in parallel as the risk requires, consolidate findings, fix, re-verify, run performance testing when relevant, update docs, and report. Use for medium/high-risk work or when the user runs /helmet-workflow. Must run in the main session (subagents cannot spawn subagents).
+description: Lead/orchestrator workflow for medium/high-risk work or /helmet-workflow: classify risk, plan, implement, parallel review/security/functional checks, fix, perf, docs, report. Main session only.
 user-invocable: true
 argument-hint: "<task description and acceptance criteria>"
 ---

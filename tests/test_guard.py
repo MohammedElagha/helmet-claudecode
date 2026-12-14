@@ -27,7 +27,20 @@ class GuardTests(unittest.TestCase):
             r = call(agent, "Write", {"file_path": self.p + "/src/a.py"}, self.p)
             self.assertEqual(r.returncode, 2, agent)
         self.assertEqual(call("helmet-code-reviewer", "Bash", {"command": "git diff --stat"}, self.p).returncode, 0)
-        self.assertEqual(call("helmet-code-reviewer", "Bash", {"command": "npm test"}, self.p).returncode, 2)
+        # reviewers may run the project's configured test commands as evidence, but nothing that installs/writes
+        self.assertEqual(call("helmet-code-reviewer", "Bash", {"command": "npm test"}, self.p).returncode, 0)
+        self.assertEqual(call("helmet-security-reviewer", "Bash", {"command": "npm install"}, self.p).returncode, 2)
+        self.assertEqual(call("helmet-debugger", "Bash", {"command": "npm test"}, self.p).returncode, 2)
+
+    def test_allowlisted_chains_pass_but_any_unlisted_part_blocks(self):
+        for agent, cmd in (("helmet-code-reviewer", "git status && git diff --stat"),
+                           ("helmet-code-reviewer", "git log -5 | head -3"),
+                           ("helmet-security-reviewer", "git diff; git log -1"),
+                           ("helmet-functional-tester", "git status && npm test | tail -20")):
+            self.assertEqual(call(agent, "Bash", {"command": cmd}, self.p).returncode, 0, cmd)
+        for cmd in ("git status && rm -rf x", "git diff | sort -o f", "git diff & git log", "git diff || curl x",
+                    "git log | tee f", "git status && git diff > f", "git diff && $(id)"):
+            self.assertEqual(call("helmet-code-reviewer", "Bash", {"command": cmd}, self.p).returncode, 2, cmd)
 
     def test_shell_operators_and_flags_blocked(self):
         for cmd in ("git diff; rm -rf x", "git log | sh", "git diff > out.txt", "git status `id`", "git diff $(id)"):

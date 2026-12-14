@@ -45,4 +45,7 @@ foreach (array_slice($argv, 1) as $uri) {
             'duplicates' => $dup, 'nPlusOne' => $n1, 'respKb' => round(strlen($res->getContent()) / 1024, 1), 'topQueries' => $top];
     }
 }
-echo json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL;
+$json = json_encode($results, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES).PHP_EOL;
+$dir = (getenv('CLAUDE_PROJECT_DIR') ?: getcwd()).'/.claude/helmet/perf-out'; // collect.py reads this (agents cannot redirect stdout)
+if (is_dir($dir) || @mkdir($dir, 0775, true)) { @file_put_contents($dir.'/profile-'.time().'.json', $json); }
+echo $json;

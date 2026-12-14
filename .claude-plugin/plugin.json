@@ -1,6 +1,6 @@
 {
   "name": "helmet",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Helmet for Claude Code - risk-based multi-agent engineering workflow, quality gates, optional rules/risk/approval/deploy/ops automation, safe hooks, context monitor and measured performance testing. Stack-neutral with optional profiles.",
   "author": {
     "name": "MohammedElagha"

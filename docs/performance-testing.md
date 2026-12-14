@@ -10,6 +10,8 @@ Only real measurements are reported; missing measurements are shown as missing.
 | `resources.py` | CPU/RAM of named processes (reads `/proc` on Linux; other platforms unverified) |
 | `load.py` + `k6-stage.js` | staged load via k6 if you have it installed (k6 is AGPL and not bundled) |
 | `bench.mjs` + `package.json` | optional Playwright browser lab metrics (Node; Playwright is Apache-2.0, installed by you) |
+| `e2e.mjs` | real-browser E2E flows from `perf.config.json -> e2e.flows` or a flows file: per-step timing, console errors, failed requests; exit 1 on failure; `PERF_BROWSER_CHANNEL=chrome` reuses system Chrome |
+| `collect.py` | merges the newest measured browser/profile results into `metrics.json` for `score.py`; unmeasured metrics stay absent |
 | `budgets.json` + `score.py` | budgets, weights, 0-100 score, verdict |
 | `report-template.md` | report skeleton for `docs/performance/` |
 | `profiles/laravel/perf/*.php` | optional DB statistics and request profiling for Laravel, isolated DB only |

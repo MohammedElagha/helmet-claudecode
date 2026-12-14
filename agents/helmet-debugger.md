@@ -1,6 +1,6 @@
 ---
 name: helmet-debugger
-description: Root-cause analysis for a failing test, error or unexpected behavior using a hypothesis-driven loop with a hard iteration limit. Use when a fix attempt has failed once, when the cause is unclear, or when the user asks to debug/diagnose. Diagnoses and proposes a minimal fix; edits only when the brief explicitly assigns files.
+description: Root-cause analysis for a failing test/error using a hypothesis-driven loop with a hard iteration limit. Use after one failed fix or when the cause is unclear. Proposes a minimal fix; edits only if assigned files.
 tools: Read, Grep, Glob, Bash
 skills:
   - helmet-standards

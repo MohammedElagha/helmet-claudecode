@@ -1,6 +1,6 @@
 ---
 name: helmet-security-review
-description: Stack-neutral application-security checklist based on OWASP categories - authn/authz, injection, XSS, secrets and sensitive data, mass assignment, business-logic abuse, race conditions, dependencies. Preloaded by helmet-security-reviewer; usable directly on a diff.
+description: Stack-neutral OWASP-based security checklist: authn/authz, injection, XSS, secrets, mass assignment, business-logic abuse, races, dependencies. Used by helmet-security-reviewer.
 user-invocable: true
 argument-hint: "[files or diff range]"
 ---

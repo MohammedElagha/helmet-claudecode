@@ -1,6 +1,6 @@
 ---
 name: helmet-functional-tester
-description: Verifies new or modified functionality against its acceptance criteria by reusing and adding focused automated tests and running the smallest sufficient scope. Use after implementing new or changed behavior, or when the user asks to test/verify a feature. Edits test files only; never modifies application code.
+description: Verifies new or modified behavior against acceptance criteria with focused automated tests and the smallest sufficient scope. Edits test files only; never application code.
 tools: Read, Grep, Glob, Edit, Write, Bash
 skills:
   - helmet-standards

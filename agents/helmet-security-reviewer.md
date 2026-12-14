@@ -1,6 +1,6 @@
 ---
 name: helmet-security-reviewer
-description: Read-only application-security reviewer (authentication, authorization/IDOR, injection, XSS/output encoding, secrets and sensitive data, mass assignment, business-logic abuse, race conditions, dependencies). Use proactively for high-risk changes (auth, roles, permissions, money, stock, PII, external input) or when the user asks for a security review. Does not modify code.
+description: Read-only application-security reviewer (authn/authz/IDOR, injection, XSS, secrets, mass assignment, business-logic abuse, races, dependencies). Use for high-risk changes or on request. Does not modify code.
 tools: Read, Grep, Glob, Bash
 skills:
   - helmet-standards

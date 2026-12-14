@@ -20,14 +20,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helmet_common import load_config, match_any, project_dir  # noqa: E402
 
 READONLY_GIT = r"git(\s+-C\s+\S+)?\s+(diff|log|status|show|blame|ls-files|grep|rev-parse|merge-base)(\s|$)"
-SHELL_OPS = re.compile(r"[;&|<>`$]|\\$|\n")
+CHAIN_SPLIT = re.compile(r"\s*(?:&&|;|\|\|)\s*")
+UNSAFE = re.compile(r"[<>`$\n\\]|(?<!&)&(?!&)")  # redirects, substitution, variables, background, escapes
+PIPE_FILTERS = ("head", "tail", "wc", "grep", "cut", "nl")  # read-only stdout filters allowed after a pipe
 BAD_FLAGS = re.compile(r"--(fix|output|ext-diff)\b|\s-o(\s|$)|\s(--env|-c|--configuration|--bootstrap|--no-configuration)([\s=]|$)")
 
 # role -> (bash policy, write policy)
 ROLES = {
-    "helmet-code-reviewer": ("readonly", None),
+    "helmet-code-reviewer": ("review", None),
     "helmet-debugger": ("readonly", None),
-    "helmet-security-reviewer": ("readonly", None),
+    "helmet-security-reviewer": ("review", None),
     "helmet-docs-updater": ("readonly", "docs"),
     "helmet-functional-tester": ("tests", "tests"),
     "helmet-performance-tester": ("perf", "perf"),
@@ -89,19 +91,42 @@ def prefix_match(cmd, prefixes):
     return False
 
 
+def split_chain(cmd):
+    """Split `a && b; c | head` into single commands. Pipes only into read-only filters. None if unsafe."""
+    if UNSAFE.search(cmd):
+        return None
+    parts = []
+    for seg in CHAIN_SPLIT.split(cmd.strip()):
+        pipe = [x.strip() for x in seg.split("|")]
+        if not pipe[0] or any(not x for x in pipe):
+            return None
+        if any(x.split()[0] not in PIPE_FILTERS for x in pipe[1:]):
+            return None
+        parts.append(pipe[0])
+    return parts
+
+
 def check_bash(cmd, policy, guard, host):
-    if SHELL_OPS.search(cmd):
-        block("shell operators (; & | < > ` $ newline) are not allowed for this agent; run one plain command at a time.", host)
-    if BAD_FLAGS.search(cmd) and not prefix_match(cmd, guard.get("allowFlags", [])):
+    parts = split_chain(cmd)
+    if parts is None:
+        block("redirects, command substitution, variables, background jobs and non-filter pipes are not allowed for this agent; "
+              "plain `a && b`, `a; b` and `a | head` chains of allowlisted commands are.", host)
+    for c in parts:
+        check_one(c, policy, guard, host)
+
+
+def check_one(c, policy, guard, host):
+    if BAD_FLAGS.search(c) and not prefix_match(c, guard.get("allowFlags", [])):
         block("output/fix/alternate-config flags are not allowed for this agent.", host)
-    c = cmd.strip()
     if re.match(r"^" + READONLY_GIT, c):
         return
     extra = list(guard.get("readonlyCommands", []))
+    tests = list(guard.get("testCommands", []))
     allowed = {
         "readonly": extra,
-        "tests": extra + list(guard.get("testCommands", [])),
-        "perf": extra + list(guard.get("perfCommands", [])) + ["k6 version", "k6 inspect", "nproc", "free", "uptime"],
+        "review": extra + tests,
+        "tests": extra + tests,
+        "perf": extra + list(guard.get("perfCommands", [])) + tests + ["k6 version", "k6 inspect", "nproc", "free", "uptime"],
     }[policy]
     if prefix_match(c, allowed):
         return

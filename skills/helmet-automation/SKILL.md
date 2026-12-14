@@ -1,6 +1,6 @@
 ---
 name: helmet-automation
-description: Set up and operate Helmet's optional automation modules (rules, risk, approval, workflow gates, deploy, ops) - check status, enable or disable modules, assess risk of the real diff, apply approval policy, record quality gates. Use when the user runs /helmet-automation, asks to enable automation, or when a task needs risk assessment, approval handling or gate bookkeeping and a module is ON.
+description: Set up and operate optional automation modules (rules, risk, approval, workflow, deploy, ops): status, enable/disable, risk of the real diff, approvals, quality gates. Use on /helmet-automation or when a module is ON.
 user-invocable: true
 argument-hint: "[status | enable <modules> | disable <modules> | <free-form request>]"
 ---

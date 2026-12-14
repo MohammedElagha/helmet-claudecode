@@ -33,6 +33,8 @@ DEFAULTS = {
         "exclude": ["docs/**", ".claude/**", ".helmet/**", "**/*.md"],
         "useDefaultSignals": True,
         "signals": [],
+        "lowPatterns": [],
+        "semantic": {"enabled": True, "useDefaults": True, "signals": []},
         "size": {"files": 20, "lines": 400},
         "approvalAtOrAbove": "EXTREME",
         "policy": {

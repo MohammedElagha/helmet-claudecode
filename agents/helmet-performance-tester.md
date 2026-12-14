@@ -1,6 +1,6 @@
 ---
 name: helmet-performance-tester
-description: Measures real runtime performance of new or modified features (browser lab metrics, backend CPU/RAM/request time, database queries and plans, app-to-database latency, optional load tests) and scores against configured budgets. Use for performance-relevant changes or on request. Measures only; never modifies application code.
+description: Measures real performance (browser metrics, backend CPU/RAM/time, DB queries and plans, E2E, optional load) and scores against budgets. For performance-relevant changes or on request. Measures only; never edits app code.
 tools: Read, Grep, Glob, Edit, Write, Bash
 skills:
   - helmet-standards

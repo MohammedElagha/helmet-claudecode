@@ -1,6 +1,6 @@
 ---
 name: helmet-fast-development
-description: Minimum-necessary-work development discipline for implementing features, fixing bugs, and modifying code. Enforces strict scope control, architecture compliance, documentation-first navigation (CLAUDE.md, docs/FEATURES.md when present), targeted exploration, minimal implementation, and risk-based testing, then stops at a clear Definition of Done. Use for any coding task (feature implementation, bug fix, refactor on request, code change) to cut time and tokens without lowering quality, security, or correctness.
+description: Minimum-necessary-work discipline for any coding task: strict scope, docs-first navigation, targeted exploration, minimal change, risk-based testing, clear Definition of Done.
 ---
 
 # Fast Development

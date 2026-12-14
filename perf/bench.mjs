@@ -1,7 +1,8 @@
 // Real-browser lab metrics via Playwright + CDP. Usage: node bench.mjs [runs=5] [/page ...]
 // Lab (synthetic) metrics only, not real-user data. JS heap (V8) is reported separately from browser-process RSS.
 // Auth (perf.config.json -> auth): none | login-form {loginPath,userSelector,passSelector,submitSelector,successUrl}; credentials from env PERF_USER/PERF_PASS.
-import { chromium } from 'playwright';
+let pw; try { pw = await import('playwright'); } catch { try { pw = await import('playwright-core'); } catch { console.error('NOT RUN: playwright is not installed (npm i in this folder; set PERF_BROWSER_CHANNEL=chrome to reuse system Chrome)'); process.exit(4); } }
+const chromium = pw.chromium;
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -13,7 +14,7 @@ const [runsArg, ...pagesArg] = process.argv.slice(2);
 const runs = Number(runsArg) || 5, pages = pagesArg.length ? pagesArg : cfg.pages;
 if (!/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])/.test(cfg.baseUrl) && !cfg.authorizedRemote) { console.error('REFUSED: remote baseUrl not authorized'); process.exit(3); }
 const med = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
-const browser = await chromium.launch();
+const browser = await chromium.launch({ headless: true, ...(process.env.PERF_BROWSER_CHANNEL ? { channel: process.env.PERF_BROWSER_CHANNEL } : {}), ...(process.env.PERF_BROWSER_PATH ? { executablePath: process.env.PERF_BROWSER_PATH } : {}) });
 const ctx = await browser.newContext(); const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
 const a = cfg.auth || { type: 'none' };
 if (a.type === 'login-form') {
@@ -28,7 +29,13 @@ await page.addInitScript(() => { window.__p = { lcp: 0, cls: 0, long: 0, longN: 
   new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__p.cls += e.value }).observe({ type: 'layout-shift', buffered: true });
   new PerformanceObserver(l => { for (const e of l.getEntries()) { window.__p.long += e.duration; window.__p.longN++ } }).observe({ type: 'longtask', buffered: true }); });
 const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
-const unused = cov => { let tot = 0, used = 0; for (const c of cov) { tot += c.text?.length ?? 0; used += c.ranges.reduce((s, r) => s + r.end - r.start, 0) } return tot ? +(100 * (1 - used / tot)).toFixed(1) : 0 };
+// CSS entries: {text, ranges}; JS entries (V8 block coverage): {source, functions:[{ranges:[{startOffset,endOffset,count}]}]} - outer ranges first, inner ones override.
+const unused = cov => { let tot = 0, used = 0; for (const c of cov) {
+  if (c.ranges) { tot += c.text?.length ?? 0; used += c.ranges.reduce((s, r) => s + r.end - r.start, 0); continue; }
+  const len = c.source?.length ?? 0; if (!len || !c.functions) continue; const map = new Uint8Array(len);
+  for (const f of c.functions) for (const r of f.ranges) map.fill(r.count > 0 ? 1 : 0, r.startOffset, Math.min(r.endOffset, len));
+  tot += len; used += map.reduce((a, b) => a + b, 0); }
+  return tot ? +(100 * (1 - used / tot)).toFixed(1) : 0 };
 const out = [];
 for (const path of pages) {
   const samples = [];

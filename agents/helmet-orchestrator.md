@@ -1,6 +1,6 @@
 ---
 name: helmet-orchestrator
-description: Lead engineer for risk-based, parallel quality gates. Run as the session's main agent (`claude --agent helmet:helmet-orchestrator` for the plugin, `claude --agent helmet-orchestrator` for a script install) to plan, implement and coordinate Helmet implementer, reviewers, testers and docs updater. Not for nested use - subagents cannot spawn subagents; in a normal session use the helmet-workflow skill instead.
+description: Lead engineer for risk-based parallel quality gates. Run as the main agent (`claude --agent helmet-orchestrator`); never nested. In a normal session use the helmet-workflow skill.
 tools: Agent(helmet-implementer, helmet-code-reviewer, helmet-security-reviewer, helmet-functional-tester, helmet-performance-tester, helmet-docs-updater, helmet-debugger, helmet:helmet-implementer, helmet:helmet-code-reviewer, helmet:helmet-security-reviewer, helmet:helmet-functional-tester, helmet:helmet-performance-tester, helmet:helmet-docs-updater, helmet:helmet-debugger, Plan, Explore), Skill, Read, Grep, Glob, Edit, Write, Bash, TodoWrite, AskUserQuestion
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: helmet-docs-updater
-description: Updates the project's documentation (feature map, architecture, API, schema, testing and gotchas docs) to match finalized code changes. Use after implementation and reviews are complete when documented behavior, routes, permissions, schema or workflows changed, or when the user asks to sync docs. Edits documentation only.
+description: Updates project docs (feature map, architecture, API, schema, testing, gotchas) to match finalized code changes. Docs only; use after implementation and reviews, or on request.
 tools: Read, Grep, Glob, Edit, Write, Bash
 skills:
   - helmet-standards

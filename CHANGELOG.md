@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-14
+
+Stability and reliability update found by running 1.1.0 live on a Laravel project.
+
+### Fixed
+- Risk: untracked (new) files were counted as 0 lines, so size escalation never fired.
+- Installer: `.claude/helmet/.gitignore` now ignores `__pycache__/` and `*.pyc`.
+- Quality marker: the revision fingerprint is a content hash of the files changed since the merge-base (independent of HEAD and commit state), so committing verified content no longer invalidates it.
+- `bench.mjs`: unused-JS/CSS coverage crashed on current Playwright (V8 block coverage format).
+
+### Added
+- Semantic risk: the diff's added/removed lines are scanned for behavior signals (rate limiting, authorization, auth/hashing, transactions/locking, raw SQL, destructive ops, command execution, unescaped output, hard-coded credentials); comment/whitespace/plain-template-text changes are LOW. Config: `risk.semantic`, `risk.lowPatterns`.
+- Perf: `perf/e2e.mjs` (real-browser E2E flows), `perf/collect.py` (measured results to `metrics.json`), `profile-request.php` also writes `perf-out/profile-*.json`; `PERF_BROWSER_CHANNEL` / `PERF_BROWSER_PATH` reuse a system browser; `playwright-core` accepted.
+
+### Changed
+- Guard: reviewers can run configured test commands; allowlisted `&&`, `;` and `| head|tail|wc|grep|cut|nl` chains are accepted (every part must be allowlisted; redirects, substitution, variables, background jobs and other pipes stay blocked). Write scopes unchanged.
+- Shorter skill and agent descriptions (less always-loaded context).
+
+### Compatibility
+- Backward compatible. Risk levels can rise (semantic signals) or fall (cosmetic-only changes) versus 1.1.0; disable with `risk.semantic.enabled=false`.
+- Not verified here: deploy/ops (no authorized test environment), k6 load (k6 not installed), other agent hosts.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

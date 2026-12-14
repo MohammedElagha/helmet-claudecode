@@ -147,6 +147,37 @@ class RiskTests(unittest.TestCase):
         open(os.path.join(self.d, "src/auth/login.py"), "w").write("pass\n")
         self.assertEqual(self.assess()["level"], "HIGH")
 
+    def test_semantic_content_raises_level_beyond_path(self):
+        open(os.path.join(self.d, "src/app.py"), "a").write("RateLimiter.for_login(limit=30)\n")
+        res = self.assess()
+        self.assertEqual(res["level"], "HIGH")
+        self.assertTrue(any("rate limiting" in w for w in res["reasons"]), res["reasons"])
+
+    def test_removed_guard_counts(self):
+        open(os.path.join(self.d, "src/app.py"), "w").write("Gate::authorize('x')\n")
+        git(self.d, "add", "-A"); git(self.d, "commit", "-qm", "g")
+        git(self.d, "switch", "-q", "main"); git(self.d, "merge", "-q", "feature/x"); git(self.d, "switch", "-q", "feature/x")
+        open(os.path.join(self.d, "src/app.py"), "w").write("pass\n")
+        self.assertEqual(self.assess()["level"], "HIGH")
+
+    def test_comment_and_plain_template_text_are_low_but_template_code_is_not(self):
+        open(os.path.join(self.d, "src/app.py"), "a").write("# note\n")
+        self.assertEqual(self.assess()["level"], "LOW")
+        os.makedirs(os.path.join(self.d, "views"))
+        open(os.path.join(self.d, "views/a.blade.php"), "w").write("<h1>Top sellers (all time)</h1>\n")
+        self.assertEqual(self.assess()["level"], "LOW")
+        open(os.path.join(self.d, "views/a.blade.php"), "a").write("<p>{{ $x }}</p>\n")
+        self.assertEqual(self.assess()["level"], "MEDIUM")
+
+    def test_low_patterns_and_semantic_opt_out(self):
+        open(os.path.join(self.d, "src/app.py"), "a").write("x = 2\n")
+        set_auto(self.d, risk={"lowPatterns": ["src/**"]})
+        self.assertEqual(self.assess()["level"], "LOW")
+        open(os.path.join(self.d, "src/app.py"), "a").write("shell_exec('ls')\n")
+        self.assertEqual(self.assess()["level"], "HIGH")
+        set_auto(self.d, risk={"semantic": {"enabled": False}})
+        self.assertNotEqual(self.assess()["level"], "HIGH")
+
     def test_untracked_files_count_toward_lines(self):
         open(os.path.join(self.d, "src/new.py"), "w").write("a=1\n" * 30)
         self.assertEqual(self.assess()["lines"], 30)

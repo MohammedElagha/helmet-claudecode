@@ -1,6 +1,6 @@
 ---
 name: helmet-performance-testing
-description: Measured (never estimated) performance testing - HTTP latency, backend CPU/RAM, database profiling via stack adapters, browser lab metrics, and optional k6 load tests with safety stops - scored against budgets. Use for performance-relevant changes, before releases, or on request.
+description: Measured (never estimated) performance testing: HTTP latency, backend CPU/RAM, DB profiling, browser lab metrics, real-browser E2E, optional k6 load; scored against budgets.
 user-invocable: true
 argument-hint: "<feature/pages> [tier: quick|standard|full]"
 ---
@@ -25,7 +25,11 @@ python3 .claude/helmet/perf/http_latency.py 50 /path ...      # sequential p50/p
 python3 .claude/helmet/perf/resources.py out.csv 60           # CPU/RSS per process group (Linux/macOS)
 python3 .claude/helmet/perf/load.py [rps ...]                 # progressive k6 stages; needs k6; local only by default
 node .claude/helmet/perf/bench.mjs 5 /path                    # Playwright+CDP browser metrics; needs Node + Playwright
-python3 .claude/helmet/perf/score.py metrics.json             # score vs budgets.json
+node .claude/helmet/perf/e2e.mjs flows.json                  # real-browser E2E flows (pass/fail, step timings, console errors, 4xx/5xx)
+PERF_ISOLATED=1 php .claude/helmet/profiles/laravel/perf/profile-request.php /uri   # per-request queries, duplicates, N+1, plans (writes perf-out/profile-*.json)
+python3 .claude/helmet/perf/collect.py                         # merge MEASURED results into perf-out/metrics.json (nothing estimated)
+python3 .claude/helmet/perf/score.py .claude/helmet/perf-out/metrics.json   # score vs budgets.json
+# No Playwright browser download? set PERF_BROWSER_CHANNEL=chrome (system Chrome) or PERF_BROWSER_PATH; playwright-core also works.
 ```
 Stack adapters (for example `.claude/helmet/profiles/laravel/perf/`) add DB/query profiling; see the profile's `reference.md`. Missing tool (k6, Playwright, adapter) = **NOT MEASURED**; never install system tools yourself - tell the user how.
 

@@ -1,6 +1,6 @@
 ---
 name: helmet-functional-testing
-description: Focused functional-verification method - derive expected behavior from acceptance criteria, reuse existing tests, fixtures and helpers, add only necessary tests, run the smallest sufficient scope on an isolated data store. Preloaded by helmet-functional-tester.
+description: Focused functional verification: derive expected behavior from acceptance criteria, reuse existing tests, add only necessary ones, run the smallest sufficient scope on an isolated data store.
 user-invocable: true
 argument-hint: "<feature or acceptance criteria>"
 ---
