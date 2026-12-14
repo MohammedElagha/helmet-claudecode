@@ -16,3 +16,7 @@
 | Profiles other than Laravel | Detection tested on minimal fixtures only | tests/test_detect.py |
 | Perf: k6, Playwright, resource sampling | Scripts present; k6/Playwright paths **not exercised** in this repository's tests | - |
 | Perf: Laravel DB adapters | Syntax-checked (`php -l`); ran only in the original project's isolated environment | - |
+| Automation modules (`scripts/auto_*.py`, `automation.py`) | Unit-tested on Linux with temporary Git repositories, local HTTP stubs and the guard hook protocol; macOS and Windows covered by CI | tests/test_automation.py |
+| Automation enforcement inside live Claude Code, Codex, Antigravity and OpenCode sessions | **Not observed.** The hosts reuse the guard wiring listed above; the new checks running through it are unit-tested only | - |
+| Post-edit rule hook | Registered for Claude Code and Codex only when you opt in; **not observed live** | tests/test_automation.py (hook protocol) |
+| Deploy/ops against real servers, cloud providers or CI systems | **Not verified**: local stubs only; `templates/ci/*.yml` are unverified templates | - |

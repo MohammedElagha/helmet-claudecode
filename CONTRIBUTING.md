@@ -21,6 +21,9 @@ claude plugin validate .      # optional, needs Claude Code
 2. Add a detection fixture to `tests/test_detect.py`.
 3. List it in `docs/profiles.md`.
 
+## Changing automation modules
+Modules live in `scripts/auto_*.py` behind `scripts/automation.py`. Keep them stack-neutral (stack knowledge goes in a profile's `suggested.automation`), default-off, standard-library only, fail-open on internal hook errors and fail-closed on authorization. Never make a timeout authorize an action. Add tests to `tests/test_automation.py` using temporary Git repositories and local stub servers; no real deployments.
+
 ## Changing agents or skills
 Update the doc in `docs/agents.md` / `docs/skills.md`, keep descriptions specific (they drive auto-delegation), and note the change in `CHANGELOG.md`.
 

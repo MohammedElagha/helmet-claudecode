@@ -12,6 +12,7 @@ Command: `python3 bin/helmet.py <command> [options]` (Python 3.8+, standard libr
 | `validate` | Check an installation (files, JSON, hook commands, frontmatter). |
 | `doctor` | Environment diagnostics. |
 | `version` | Print the version. |
+| `automation <args>` | Automation CLI (`status`, `init`, `enable`, `disable`, `validate`, `scaffold`, `rules`, `risk`, `approval`, `gate`, `deploy`, `ops`); see [automation](automation.md). |
 
 ## install flags
 | Flag | Meaning |
@@ -26,6 +27,7 @@ Command: `python3 bin/helmet.py <command> [options]` (Python 3.8+, standard libr
 | `--claude-md` | Add a delimited `<!-- helmet:begin -->` block to `CLAUDE.md`. |
 | `--python EXE` | Interpreter used in hook commands (default `python3`; `python` on Windows). |
 | `--strict` | Exit 1 if any conflict was skipped. |
+| `--automation [MODULES]` | Add the `automation` block to `helmet.json` with every module off, merging profile suggestions; with a comma list (`rules,risk,approval,workflow,deploy,ops`) also enable those modules. Also on `init` and `update`. An existing config is merged after a backup, never overwritten, and the post-edit hook is registered only for projects that opt in. |
 
 ## Safety behavior
 - Every installed file is recorded with its sha256 in `.claude/helmet/manifest.json`.

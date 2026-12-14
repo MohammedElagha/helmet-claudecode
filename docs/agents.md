@@ -13,5 +13,7 @@ All agents live in `agents/`, declare a `tools:` allowlist and preload skills. T
 | `helmet-docs-updater` | Sync docs with final code | docs | docs + readonly |
 | `helmet-debugger` | Root-cause analysis after a failed fix | nothing | readonly |
 
+The orchestrator also follows `helmet-automation` for every automation module that is ON (risk levels, approval policy, gates); no automation agent was added.
+
 Names carry a `helmet:` prefix when installed as a plugin. Start the orchestrator as the main agent:
 `claude --agent helmet-orchestrator` (script install) or `claude --agent helmet:helmet-orchestrator` (plugin). Without it, use `/helmet-workflow <task>` in a normal session.

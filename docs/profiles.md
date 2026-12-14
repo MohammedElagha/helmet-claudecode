@@ -14,6 +14,8 @@ Compatibility note: profiles are heuristics derived from manifest files. Only th
                  "guard": { "readonlyCommands": [], "testCommands": ["go test"], "perfCommands": [] },
                  "riskHighPatterns": ["**/auth/**"] } }
 ```
+Profiles may also carry `suggested.automation` (merged into the `automation` block when it is created): `immutablePaths`, `rulesChecks`, `approvalGates`, `riskSignals`, `gateConditional`. Included today: `laravel` (immutable migrations, debug-call / empty `$guarded` / unescaped Blade checks, destructive artisan gate, route and authorization signals, frontend build condition), `commerce` (stock and order signals) and `sql` (immutable migrations, truncate and ORM-reset gates).
+
 Detection walks at most three directory levels. Commands are only suggested from evidence (for example `package.json` scripts and the lockfile's package manager); otherwise they stay `null`.
 
 ## Adding a profile

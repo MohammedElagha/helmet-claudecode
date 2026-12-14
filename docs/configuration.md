@@ -27,5 +27,6 @@ Created by `helmet init`/`install`; never overwritten afterwards. Unknown facts 
 | `guard.perfCommands` | guard | Commands the performance tester may run. |
 | `guard.scopes.docs/tests/perf` | guard | Replace the default writable globs for that role. |
 | `context.*` | context monitor | See [context-monitor](context-monitor.md). |
+| `automation.*` | automation modules | Optional; every module is off by default. See [automation](automation.md#configuration-reference-helmetjson---automation) and [examples/automation](../examples/automation/helmet.json). `risk.highPatterns` above is still honored as a HIGH signal. |
 
 Globs: `*` within a path segment, `**` across segments.

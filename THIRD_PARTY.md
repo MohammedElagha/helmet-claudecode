@@ -8,4 +8,6 @@ Helmet bundles **no** third-party code or binaries. It can drive these optional 
 | [Playwright](https://github.com/microsoft/playwright) | `perf/bench.mjs` | Apache-2.0 | Installed by you via `npm`; see `perf/package.json`. |
 | Node.js, PHP, Python | runtimes | various | Not bundled. |
 
+Optional third-party agent skills named in `automation.workflow.optionalSkills` (for example a security scanner or complexity analyzer) are never bundled or required; Helmet only prefers them for a check when you have installed them yourself.
+
 The Python standard library is the only dependency of Helmet's own scripts.

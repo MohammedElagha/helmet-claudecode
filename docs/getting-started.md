@@ -25,4 +25,6 @@ Skills keep their short names: `/helmet-init`, `/helmet-workflow <task>`; start 
 3. Ask Claude to run `/helmet-init` to confirm the detected facts and fill the gaps interactively.
 4. Run `python3 .claude/helmet/bin/helmet.py validate` (script install) to check the installation.
 
-Next: [installation](installation.md), [configuration](configuration.md), [workflow](workflow.md).
+5. Optional: `python3 .claude/helmet/bin/helmet.py update --automation` adds the automation block (all modules off). Enable what you want with `python3 .claude/helmet/scripts/automation.py enable rules risk approval workflow`, then `status` and `validate`. See [automation](automation.md).
+
+Next: [installation](installation.md), [configuration](configuration.md), [workflow](workflow.md), [automation](automation.md).

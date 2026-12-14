@@ -13,5 +13,7 @@
 | `helmet-debug` | Root-cause method with a three-attempt anti-loop rule. |
 | `helmet-docs-update` | Diff-driven doc sync. |
 | `helmet-context` | What to do on context-monitor notices. |
+| `helmet-automation` | Set up and operate the optional automation modules (rules, risk, approval, workflow gates). |
+| `helmet-deploy` | Config-driven deployment, staging verification and operations checks; manual invocation only; dry-run first. |
 
 Invocation: `/helmet-workflow <task>` (script install) or `/helmet:helmet-workflow <task>` (plugin; skills are namespaced by plugin name).

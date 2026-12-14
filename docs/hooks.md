@@ -19,4 +19,7 @@ Acts only when the hook input's `agent_type` is a Helmet subagent (the `helmet:`
 - Writes outside the project root or containing `..` are blocked.
 - The guard **fails open** on its own internal errors so it cannot wedge a session.
 
+## Automation policies (optional)
+`guard.py` also evaluates the **main thread** (callers that are not Helmet subagents) through `auto_hook.pre_check`, but only for modules you enabled: protected and immutable paths (`rules`), command gates and the HUMAN_GUIDED task lock (`approval`), protected-branch policy (`workflow`). A gated command is blocked (exit 2) or, with `approval.gateAction: "ask"`, turned into a permission prompt on Claude Code. `auto_hook.py post-edit` (PostToolUse, Claude Code and Codex, registered only for projects that opt in) feeds rule violations back after edits. With no module enabled both are no-ops, and internal errors fail open. See [automation](automation.md#hooks-and-host-support).
+
 The guard is a safety net against mistakes, not a sandbox: it cannot stop a determined agent that has other tools. See [security](security.md).

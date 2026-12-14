@@ -34,6 +34,22 @@ flowchart TD
 3. **Project configuration** (`.claude/helmet.json`): facts for this project. Written by `init`; edited by you.
 4. **Utilities**: hooks (`scripts/`), perf adapters (`perf/`), the installer (`bin/helmet.py`).
 
+## Optional automation layer (1.1)
+Six modules (`rules`, `risk`, `approval`, `workflow`, `deploy`, `ops`) sit beside the core, implemented as stdlib scripts in `scripts/auto_*.py` behind one CLI (`scripts/automation.py`). They read the `automation` block of `helmet.json`, keep state under `.claude/helmet/state/automation/` (git-ignored), and reuse the existing guard hook: for callers that are not Helmet subagents, `guard.py` asks `auto_hook.pre_check` before allowing the call. No module is active until enabled, and there is no new orchestration framework: the orchestrator and skills decide what to run, the scripts record, gate and enforce.
+```mermaid
+flowchart TD
+  CFG[helmet.json automation] --> CLI[automation.py CLI]
+  CLI --> RU[rules] & RI[risk] & AP[approval] & WF[workflow gate] & DE[deploy] & OP[ops]
+  G[guard.py hook] -->|main thread| HK[auto_hook pre_check]
+  HK --> RU
+  HK --> AP
+  HK --> WF
+  DE -->|production| AP
+  DE --> WF
+  ST[(state: approvals, quality marker, releases)] --- AP & WF & DE
+  SK[helmet-workflow / helmet-automation / helmet-deploy skills] --> CLI
+```
+
 ## Progressive disclosure
 Agents preload one short standards skill. Detailed material (`reference.md`, profile notes, `helmet-performance-testing/reference.md`) is read only when a task needs it.
 
