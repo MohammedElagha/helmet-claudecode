@@ -6,7 +6,11 @@
 
 Helmet is an open-source multi-agent engineering toolkit for [Claude Code](https://claude.com/claude-code), **OpenCode (2.x)**, **Google Antigravity (`agy`)**, and **OpenAI Codex**: a set of agents, skills and optional hooks/plugins that add risk-based, parallel quality gates (code review, security review, functional testing, performance testing, documentation sync) to any project, with **optional automation modules** for rules, risk assessment, human approval, workflow gates, deployment and operations. It is stack-neutral; technology knowledge lives in optional profiles.
 
-[![CI](https://github.com/MohammedElagha/helmet-claudecode/actions/workflows/ci.yml/badge.svg)](https://github.com/MohammedElagha/helmet-claudecode/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/MohammedElagha/helmet-claudecode/actions/workflows/ci.yml/badge.svg)](https://github.com/MohammedElagha/helmet-claudecode/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Version](https://img.shields.io/badge/version-1.1.1-green.svg) ![Tests](https://img.shields.io/badge/tests-105%20passing-brightgreen.svg) ![Agents](https://img.shields.io/badge/agents-Claude%20Code%20%7C%20Codex%20%7C%20OpenCode%20%7C%20Antigravity-informational.svg) ![Python](https://img.shields.io/badge/python-3.8%2B%20stdlib-blue.svg)
+
+**Supported coding agents:** Claude Code, OpenAI Codex, OpenCode 2.x, Google Antigravity (`agy`). **Six optional automation modules:** `rules`, `risk`, `approval`, `workflow`, `deploy`, `ops` (all off until enabled).
+
+> **New in 1.1.1** (stability update): semantic risk assessment from diff content, reviewers can run tests and allowlisted command chains, real-browser E2E and a measured performance pipeline (`e2e.mjs`, `collect.py`), three bug fixes. See the [changelog](CHANGELOG.md#111---2026-12-14).
 
 ## Contents
 [What you get](#what-you-get) - [Quick start](#quick-start) - [How it works](#how-it-works) - [Automation](#automation-optional-v11) - [Commands](#commands) - [Configuration](#configuration) - [Safety and privacy](#safety-and-privacy) - [Compatibility](#compatibility) - [Documentation](#documentation) - [Contributing](#contributing)
@@ -38,6 +42,14 @@ python3 helmet-claudecode/bin/helmet.py install --root /path/to/project --agents
 ```
 Then invoke `helmet-init` (or `/helmet-init`), and `helmet-workflow <task>` (or select `helmet-orchestrator`) for medium/high-risk work. See [getting started](docs/getting-started.md).
 
+**Update an existing install** (keeps your `helmet.json`; modified files are never overwritten without `--force`):
+```bash
+git -C helmet-claudecode pull
+python3 helmet-claudecode/bin/helmet.py update --root /path/to/project
+python3 helmet-claudecode/bin/helmet.py doctor --root /path/to/project   # diagnose
+```
+**Enable automation** (optional, per module): add `--automation rules,risk,approval,workflow` to `install`, or run `python3 .claude/helmet/scripts/automation.py enable <module...>` in the project. See [Automation](#automation-optional-v11).
+
 ## How it works
 ```mermaid
 flowchart LR
@@ -58,7 +70,7 @@ Six modules automate the engineering lifecycle. **All are off until you enable t
 | Module | Purpose and benefit |
 |---|---|
 | `rules` | Applies project, architecture, domain and path-specific rules: rule documents that load for matching files, protected paths (secrets), immutable-once-committed paths (e.g. migrations), regex checks on *added* lines, post-edit feedback. Fewer rule violations reach review. |
-| `risk` | LOW / MEDIUM / HIGH / CRITICAL / EXTREME from the **actual Git diff** (plus your estimate; the stricter wins) and a configurable policy of required checks per level. Checks and approvals scale with risk instead of being all-or-nothing. |
+| `risk` | LOW / MEDIUM / HIGH / CRITICAL / EXTREME from the **actual Git diff**, including what the changed lines do (rate limiting, authorization, locking, raw SQL, destructive or command-execution code raise the level; comment-only and plain template text lower it), plus your estimate (the stricter wins) and a configurable policy of required checks per level. Checks and approvals scale with risk instead of being all-or-nothing. |
 | `approval` | `AUTONOMOUS` (default) or `HUMAN_GUIDED`; approval requests, review checkpoints with a task lock, decision log and memory. Configurable threshold and timeout. **A timeout is never consent.** |
 | `workflow` | Quality attestations bound to the exact revision, skip-if-already-passed, retry budget with no-progress detection, optional feature-branch lifecycle with a merge gate (never pushes). Prevents infinite fix loops and repeated checks. |
 | `deploy` | Config-driven pipeline: readiness, authorization, steps, health check, verification, release record, rollback plan. Dry-run by default; production needs explicit authorization **and** a fresh human approval. |
@@ -97,7 +109,9 @@ flowchart LR
 
 **Deployment safety.** Real execution needs `--execute`, `authorized: true` on that environment (a human decision), passing readiness, no forbidden pattern, approvals for destructive steps, and for production also `deploy.productionEnabled: true` and a fresh approval. Health and smoke checks only contact `network.allowedHosts` (default localhost).
 
-**Host support.** Rule, approval-gate, task-lock and branch-policy enforcement runs in the existing guard hook on Claude Code, Codex, Antigravity and OpenCode, plus a post-edit rule hook on Claude Code and Codex; the CLI and `--agents-md` instructions work everywhere. The new checks are unit-tested at the hook-protocol level and have **not** been observed in live sessions.
+**Host support.** Rule, approval-gate, task-lock and branch-policy enforcement runs in the existing guard hook on Claude Code, Codex, Antigravity and OpenCode, plus a post-edit rule hook on Claude Code and Codex; the CLI and `--agents-md` instructions work everywhere. The checks are unit-tested at the hook-protocol level; live enforcement was observed on Claude Code only (headless sessions on a Laravel project), not on Codex, Antigravity or OpenCode.
+
+**Subagent guard.** Reviewers may run the configured test commands as evidence. Chains of allowlisted commands (`a && b`, `a; b`, `a | head|tail|wc|grep|cut|nl`) are accepted; redirects, substitution, variables and background jobs stay blocked. Write scopes are unchanged.
 
 **Not included.** No monitoring backend, alerting, tracing, blue/green/canary, infrastructure provisioning or staging provisioning (staging is a configured environment you make production-like); CI files are unverified templates (`scaffold ci`). Hooks are a safety net, not a sandbox, and Helmet cannot tell a human reply from an agent's claim: add host permission rules and CI environment protection for hard guarantees. Full guide, configuration reference, implemented-vs-template table and limitations: [docs/automation.md](docs/automation.md).
 
@@ -123,10 +137,14 @@ Full flag reference: [installation](docs/installation.md). The installer never o
 Project facts live in `.claude/helmet.json` (when Claude Code is enabled) or `.helmet/helmet.json` (for OpenCode/Antigravity/Codex-only installs): commands, docs paths, risk patterns, guard allowlists, context thresholds. Unknown values stay `null`; Helmet does not guess. Optional automation lives under the `automation` key ([reference](docs/automation.md#configuration-reference-helmetjson---automation)). See [configuration](docs/configuration.md) and [examples](examples/).
 
 ## Safety and privacy
-No telemetry and no credentials stored. Helmet itself makes no network calls except the health and smoke checks you configure, which may only contact `automation.network.allowedHosts` (default: localhost). Performance tooling targets localhost by default; load testing anything else needs explicit authorization, and the 1 000 RPS stage is an optional, configurable target. The guard is a safety net, not a sandbox. Read [docs/security.md](docs/security.md).
+No telemetry and no credentials stored. Helmet itself makes no network calls except the health and smoke checks you configure, which may only contact `automation.network.allowedHosts` (default: localhost). Performance tooling (HTTP latency, DB profiling, browser metrics, E2E flows, scoring) targets localhost by default; load testing anything else needs explicit authorization, and the 1 000 RPS stage is an optional, configurable target. The guard is a safety net, not a sandbox. Read [docs/security.md](docs/security.md).
 
 ## Compatibility
-Verified on Linux with **Claude Code (2.1.335 / 2.1.337)**, **OpenCode (2.4.2, V2 plugin API)**, **Google Antigravity CLI (`agy` 1.5.25)**, and **OpenAI Codex CLI (0.174.0)**: 96 unit tests, `tools/validate.py`, `tools/scan.py`, `claude plugin validate`, and live multi-agent sessions running parallel quality gates. The automation modules were verified on Linux (unit tests, including local stub servers and temporary Git repositories); their hook enforcement was not observed live in any host. macOS and Windows pass the unit tests, validation and scan in GitHub Actions but were not tried manually by the author. Details and gaps: [docs/compatibility.md](docs/compatibility.md).
+Hosts verified on Linux: **Claude Code (2.1.335 / 2.1.337)**, **OpenCode (2.4.2, V2 plugin API)**, **Google Antigravity CLI (`agy` 1.5.25)**, **OpenAI Codex CLI (0.174.0)** (1.0/1.1.0 verification; not repeated for 1.1.1).
+
+**1.1.1 evidence:** 105 unit tests, `tools/validate.py` (0 errors) and `tools/scan.py` (0 findings) pass. Live checks on a Laravel project (Claude Code, isolated temp database, local server): a plain rate-limit change rated HIGH while comment-only and plain template-text edits rated LOW; reviewer test/chain permissions behaved as designed; real-browser E2E (system Chrome) passed good flows and failed a deliberately broken one; per-request DB metrics were collected and scored; a HUMAN_GUIDED checkpoint was approved by a human and the task lock lifted; the merge gate blocked a stale quality marker and merged after re-verification. macOS and Windows pass the unit tests, validation and scan in GitHub Actions but were not tried manually.
+
+**Known limitations:** deploy and ops were never run against a real environment; k6 load tests were not run in 1.1.1 validation (k6 not installed, so load metrics were unmeasured); semantic risk is regex-based, not data-flow analysis, so domain code (stock, pricing) needs project signals; automation hook enforcement was observed live only on Claude Code; CI templates are unverified. Details and gaps: [docs/compatibility.md](docs/compatibility.md).
 
 ## Documentation
 [Getting started](docs/getting-started.md) - [Installation](docs/installation.md) - [Configuration](docs/configuration.md) - [Architecture](docs/architecture.md) - [Agents](docs/agents.md) - [Skills](docs/skills.md) - [Workflow](docs/workflow.md) - [Automation](docs/automation.md) - [Hooks](docs/hooks.md) - [Context monitor](docs/context-monitor.md) - [Profiles](docs/profiles.md) - [Performance testing](docs/performance-testing.md) - [Security](docs/security.md) - [Troubleshooting](docs/troubleshooting.md) - [Packaging decision](docs/packaging-decision.md) - [Compatibility](docs/compatibility.md) - [Migration matrix](docs/migration-matrix.md) - [FAQ](docs/faq.md)
